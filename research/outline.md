@@ -97,6 +97,8 @@ Quick-fire patterns to recognize:
 
 > **📊 Code example (before/after):** Side-by-side or Magic Move. Left: three `useState` calls + the `useEffect` that syncs them. Right: the derived `const` — highlight the lines that disappeared.
 
+- `useState(null)` + `useEffect(() => setValue(props.x), [])` — the initial value *is* the `useState` argument. Just write `useState(props.x)`. No Effect, no extra render, no flash of `null`.
+
 - `// eslint-disable-next-line react-hooks/exhaustive-deps` — you now know why from the timer example. The linter was telling the truth about the data flow; the AI silenced it instead of fixing it.
 
 ### The fetch trap - from hand-rolled to production-ready
@@ -212,7 +214,7 @@ Setting state doesn't mutate the variable in *this* render. It schedules a re-re
 
 ### 🚩 Red flag from AI-generated code
 
-A form with 8 `useState` calls — one per field — each wired to an `onChange` handler. Often you don't need controlled inputs at all; read `FormData` on submit instead (more on this in Section 7).
+A form with 8 `useState` calls — one per field — each wired to an `onChange` handler. Most apps should use a form library (Tanstack Form, React Hook Form) that manages this for you. You almost never need a `useState` per field.
 
 > **📊 Code snippet:** Show just the top of a component with 8 `useState` declarations and their corresponding `onChange` handlers. No need to show the JSX — the wall of boilerplate speaks for itself. Caption: "Your AI agent wrote this. You don't need it."
 
@@ -426,25 +428,48 @@ The two Effects above are deliberately kept separate (not merged into one) becau
 
 ## 7. Lean on the platform (5 min)
 
-> ⚠️ **TODO:** Reconsider whether to keep or rethink this chapter. It covers important ground (forms, accessibility, native APIs) but may feel disconnected from the React mental model arc of chapters 2–6. Options: fold the best bits into other sections (e.g. form red flags into Section 4, accessibility into the closing checklist), or reframe this as "things AI agents get wrong that aren't React-specific."
+You've spent 40 minutes learning how to use React's tools correctly. The final lesson: sometimes the best React code is less React code. Every `useState`, `useEffect`, and custom hook you *don't* write is a bug that can't happen.
 
-### Native form handling
+### `<button>` vs `<div onClick>` (1–2 min)
 
-`<form>` with `FormData`, and React 19's `useActionState`. This is the payoff for the red flag introduced in Section 4.
+The single most common AI-agent accessibility failure. A `<div onClick>` looks like a button on screen but is invisible to keyboards and screen readers. When someone reports the bug, the AI agent patches it by bolting on `role`, `tabIndex`, and `onKeyDown` — manually reimplementing what `<button>` gives you for free.
 
-> **📊 Code example (before/after):** Left: the 8-`useState` controlled form from Section 4. Right: the same form using an `onSubmit` handler that reads `new FormData(event.target)`, or using React 19's form `action` prop with `useActionState`. Count the lines — the difference should be dramatic. Highlight that the form fields become uncontrolled `<input name="...">` elements with no `onChange` wiring.
+> **📊 Code example (two-cols layout, `v-click` the right column):**
+>
+> **Left — "What AI agents write (then patch):"** A `<div>` with `className="btn"`, `onClick`, `role="button"`, `tabIndex={0}`, and an `onKeyDown` handler that checks for Enter and Space and calls `handleDelete`. Six props to fake a button.
+>
+> **Right — "What you should write:"** A `<button>` with `className="btn"` and `onClick={handleDelete}`. Two props. Everything the left side bolted on manually — focusability, keyboard activation, screen reader announcement, focus ring — is built in.
+>
+> Punchline: *the correct version is half the code.* Using the right element isn't extra work — it's less. And the `<div>` version is still broken: it doesn't handle long-press, it doesn't submit forms, and assistive tech may still not treat it identically to a real button.
 
-### Accessibility as a default
+### `<dialog>` vs the custom modal (2–3 min)
 
-Semantic HTML (`<button>`, `<dialog>`, `<details>`) gives you keyboard handling and screen reader support for free. This is the single most common AI-agent sin and the easiest to fix.
+This is the capstone of the talk — everything from Sections 3, 4, and 6 collapsing into nothing because the platform already solved it.
 
-> **📊 Live demo or side-by-side:** Two versions of the same button — one built with `<div onClick>`, one with `<button>`. Tab to each with the keyboard. The `<div>` is unreachable. The `<button>` focuses, activates with Enter/Space, and announces itself to screen readers. No extra code needed — you just use the right element. Optionally show the same principle with `<dialog>` vs. a custom modal built from divs and `useState`.
+A typical AI-generated modal is a pile of React hooks: `useState` for open/close (Section 4), `useEffect` for escape-key handling (Section 3), `useEffect` for focus trapping (Section 3), `useEffect` for scroll lock (Section 3) — possibly extracted into a `useModal` hook (Section 6). Four hooks to replicate what `<dialog>` gives you with two method calls.
+
+> **📊 Code example (Shiki Magic Move — morph from the custom modal to the `<dialog>` version):**
+>
+> **Step 1 — "What AI agents write:"** A `Modal` component with `useRef`, three separate `useEffect`s (escape-key listener on `document`, focus-trap query on the modal's children, scroll lock via `document.body.style.overflow`), a conditional `if (!open) return null`, and a two-`<div>` backdrop/content structure with `stopPropagation` to prevent closing when clicking inside. ~35 lines.
+>
+> **Step 2 — "With `<dialog>`:"** The same `Modal` component, but now it's a single `useEffect` that calls `dialog.showModal()` or `dialog.close()` based on the `open` prop, and returns a `<dialog>` element with an `onClose` handler. ~12 lines.
+>
+> Walk through what vanished:
+>
+> - Escape-key handling → **built into `<dialog>`** (fires the `close` event)
+> - Focus trapping → **built into `showModal()`** (traps focus automatically, returns focus on close)
+> - Scroll lock → **built into `showModal()`** (marks the rest of the page `inert`)
+> - Backdrop click → **built into `::backdrop`** pseudo-element + `close` event on light-dismiss
+>
+> Three `useEffect`s, a ref query, scroll lock cleanup, and a manual backdrop — all gone. One `useEffect` remains to synchronize React state with the imperative `showModal()`/`close()` API, which is *exactly* what Effects are for (Section 3).
+>
+> Caption: *"The best custom hook is the one you don't write."*
 
 ### 🚩 Red flags from AI-generated code
 
-- `<div onClick>` instead of `<button>` — no keyboard support, no screen reader announcement, no focus management.
-- Importing a modal library when `<dialog>` exists.
-- Importing a clipboard library when `navigator.clipboard` is three lines.
+- `<div onClick>` or `<span onClick>` instead of `<button>` or `<a>` — no keyboard support, no screen reader announcement, no focus ring.
+- A modal built from `<div>` + `useState` + multiple `useEffect`s for escape/focus/scroll-lock when `<dialog>` handles all of it.
+- No landmark elements (`<main>`, `<nav>`, `<header>`, `<footer>`) — the entire page is `<div>`s, making screen reader navigation impossible.
 
 ---
 
@@ -461,20 +486,16 @@ Everything reconverges. By now the audience understands *why* each of these is a
 - [ ] Is there `useCallback`/`useMemo` without a measurable performance problem? (Section 5)
 - [ ] Is there a function wrapped in `useCallback` that should just be inlined into the Effect? (Section 5)
 - [ ] Is there duplicated stateful logic that should be a custom hook? (Section 6)
-- [ ] Are there many `useState` calls managing a form that could use `FormData`? (Section 4/7)
+- [ ] Are there many `useState` calls managing a form that a form library should handle? (Section 4)
 - [ ] Is there a `<div onClick>` that should be a `<button>`? (Section 7)
+- [ ] Is there a custom modal with Effects for escape/focus/scroll-lock that should be a `<dialog>`? (Section 7)
 
-**Resources for further reading:**
+## 9. Resources to set your project up for success
 
-> ⚠️ **TODO:** Update this resources list to match final content. Consider adding: React docs on custom hooks, TanStack Query docs, React Compiler getting started guide. Remove or revise links that no longer align with the talk's examples.
-
-- react.dev [Escape Hatches](https://react.dev/learn/escape-hatches) chapter, especially [You Might Not Need an Effect](https://react.dev/learn/you-might-not-need-an-effect)
-- react.dev [Reusing Logic with Custom Hooks](https://react.dev/learn/reusing-logic-with-custom-hooks)
-- React Compiler docs: [react.dev/learn/react-compiler](https://react.dev/learn/react-compiler)
-- Kent C. Dodds' [useMemo and useCallback](https://kentcdodds.com/blog/usememo-and-usecallback) and TkDodo's [The Useless useCallback](https://tkdodo.eu/blog/the-useless-use-callback)
 - `eslint-plugin-react-hooks` — enable the full `recommended` preset. The latest version includes React Compiler lints that catch many of the patterns discussed in this talk (setting state during render, mutating props, impure components). It's the automated version of the PR checklist above.
-- For global state: consider URL state (search params, pathname) first, then Context + reducer, then reach for Redux/Zustand if you genuinely need it.
-- TODO recommend eslint rules and agent rules.
+- TODO recommend more eslint rules and agent rules.
+- React Compiler — add it to your projects. It's a single Babel plugin with zero runtime cost — if something violates the Rules of React, the compiler simply skips that component and moves on, so adoption is incremental and safe. You get free performance wins without changing any code, and you can remove the manual `useMemo`/`useCallback` calls it replaces. Practical step today: update `eslint-plugin-react-hooks` to the latest version — its new lints align with compiler expectations and will surface issues before you enable it.
+- TanStack Query — use it for data fetching. It's a library that manages the Effect for you.
 
 ---
 
