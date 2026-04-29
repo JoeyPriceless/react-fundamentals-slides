@@ -9,11 +9,9 @@ transition: slide-left
 comark: true
 duration: 50min
 
-# Shiki code highlighting — VSCode Dark+ theme
 shiki:
   theme: dark-plus
 
-# Mermaid diagram theming — high contrast for projection
 mermaid:
   theme: dark
   themeVariables:
@@ -35,639 +33,1330 @@ fonts:
   mono: JetBrains Mono
 ---
 
-# Welcome to Slidev
+# What Your AI Agent Doesn't Know About React
 
-Presentation slides for developers
+<p class="text-xl mt-8 opacity-80">React fundamentals for the AI-assisted era</p>
 
-<div @click="$slidev.nav.next" class="mt-12 py-1" hover:bg="white op-10">
-  Press Space for next page <carbon:arrow-right />
+<p class="text-lg mt-12 opacity-60">EQT Tech · Lunch & Learn</p>
+
+<!--
+Welcome everyone. This talk is for anyone shipping React with AI agents — which at this point is most of us. Backend engineers, data engineers, PMs, designers. The code works. But it carries patterns that create subtle bugs, performance cliffs, or unmaintainable spaghetti.
+-->
+
+---
+layout: section
+---
+
+# Why this talk?
+
+<!--
+Set the stage: this isn't about AI being bad. It's about understanding what the AI is trained on.
+-->
+
+---
+
+# The new reality
+
+<v-clicks>
+
+- Backend engineers, data engineers, PMs, and designers are **shipping React via AI agents** — and it works
+
+- But the code carries patterns that look right and create **subtle bugs**, performance cliffs, or unmaintainable spaghetti
+
+- For fullstack folks: a chance to sharpen intuitions you might have stopped questioning
+
+</v-clicks>
+
+<!--
+This is happening at EQT Tech right now. People are building real things with AI assistance. That's great! But there's a gap.
+-->
+
+---
+
+# The thesis
+
+<div class="text-2xl mt-12 leading-relaxed max-w-4xl">
+
+React has ~10 years of publicly available code, blog posts, and Stack Overflow answers.
+
+<v-click>
+
+**Much of it is outdated or was never good.**
+
+</v-click>
+
+<v-click>
+
+LLMs are trained on that corpus. When your AI agent uses outdated patterns, it's not hallucinating — it's faithfully reproducing advice that was fine in 2019 and is now understood to be wrong.
+
+</v-click>
+
 </div>
 
-<div class="abs-br m-6 text-xl">
-  <button @click="$slidev.nav.openInEditor()" title="Open in Editor" class="slidev-icon-btn">
-    <carbon:edit />
-  </button>
-  <a href="https://github.com/slidevjs/slidev" target="_blank" class="slidev-icon-btn">
-    <carbon:logo-github />
-  </a>
+<!--
+This is the key insight. The AI isn't making things up. It's giving you a weighted average of everything ever written about React — including the bad stuff. This talk gives you the mental model to spot that.
+-->
+
+---
+layout: section
+---
+
+# The render model
+
+The one thing that explains everything
+
+<!--
+This is the foundation. Every single issue we'll discuss today is a consequence of this mental model. If you get this section, you get the rest for free.
+-->
+
+---
+
+# Your component is a function
+
+<div class="text-xl mt-4 mb-8">
+
+Not a class. Not an object with lifecycle methods. A function that React calls **repeatedly**.
+
 </div>
 
+```mermaid {scale: 0.9}
+graph LR
+    subgraph Backend["Backend mental model"]
+        direction TB
+        A[Request] --> B["function()"] --> C[Response]
+    end
+    subgraph React["React mental model"]
+        direction TB
+        D[Props / State] --> E["Component()"] --> F[JSX]
+        F --> G[User interaction]
+        G --> H[State change]
+        H --> D
+    end
+```
+
+<v-click>
+
+<p class="text-center text-lg mt-4 opacity-80">You don't call your component — React does, repeatedly.</p>
+
+</v-click>
+
 <!--
-The last comment block of each slide will be treated as slide notes. It will be visible and editable in Presenter Mode along with the slide. [Read more in the docs](https://sli.dev/guide/syntax.html#notes)
+Left: what you're used to. A request comes in, a function runs, a response goes out. Done. Right: React. The function runs, produces UI, the user interacts, state changes, the function runs again. And again. And again. You don't control when.
 -->
 
 ---
-transition: fade-out
----
 
-# What is Slidev?
+# Seeing it in action
 
-Slidev is a slides maker and presenter designed for developers, consist of the following features
+```tsx
+function Counter() {
+  console.log('Rendering Counter')
 
-- 📝 **Text-based** - focus on the content with Markdown, and then style them later
-- 🎨 **Themable** - themes can be shared and re-used as npm packages
-- 🧑‍💻 **Developer Friendly** - code highlighting, live coding with autocompletion
-- 🤹 **Interactive** - embed Vue components to enhance your expressions
-- 🎥 **Recording** - built-in recording and camera view
-- 📤 **Portable** - export to PDF, PPTX, PNGs, or even a hostable SPA
-- 🛠 **Hackable** - virtually anything that's possible on a webpage is possible in Slidev
-<br>
-<br>
+  const [count, setCount] = useState(0)
 
-Read more about [Why Slidev?](https://sli.dev/guide/why)
-
-<!--
-You can have `style` tag in markdown to override the style for the current page.
-Learn more: https://sli.dev/features/slide-scope-style
--->
-
-<style>
-h1 {
-  background-color: #2B90B6;
-  background-image: linear-gradient(45deg, #4EC5D4 10%, #146b8c 20%);
-  background-size: 100%;
-  -webkit-background-clip: text;
-  -moz-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  -moz-text-fill-color: transparent;
+  return (
+    <button onClick={() => setCount(count + 1)}>
+      Count: {count}
+    </button>
+  )
 }
-</style>
+```
+
+<v-click>
+
+<div class="mt-6 p-4 rounded bg-[#252526] border border-[#555] font-mono text-base">
+> Rendering Counter<br>
+> Rendering Counter<br>
+> Rendering Counter<br>
+> Rendering Counter
+</div>
+
+</v-click>
 
 <!--
-Here is another comment.
+Every single click: the entire function body runs again from the top. Every variable declaration, every object literal, every function definition — recreated. This is the fundamental thing that surprises people from other paradigms.
 -->
 
 ---
-transition: slide-up
-level: 2
----
 
-# Navigation
+# The re-rendering cascade
 
-Hover on the bottom-left corner to see the navigation's controls panel, [learn more](https://sli.dev/guide/ui#navigation-bar)
+When a component's state changes, React re-renders that component **and all of its children**.
 
-## Keyboard Shortcuts
+```mermaid {scale: 0.85}
+graph TD
+    App["App"] --> Sidebar["Sidebar ✓"]
+    App --> Main["MainContent 🔄"]
+    Main --> Header["Header 🔄"]
+    Main --> ItemList["ItemList 🔄"]
 
-|                                                     |                             |
-| --------------------------------------------------- | --------------------------- |
-| <kbd>right</kbd> / <kbd>space</kbd>                 | next animation or slide     |
-| <kbd>left</kbd>  / <kbd>shift</kbd><kbd>space</kbd> | previous animation or slide |
-| <kbd>up</kbd>                                       | previous slide              |
-| <kbd>down</kbd>                                     | next slide                  |
-
-<!-- https://sli.dev/guide/animations.html#click-animation -->
-<img
-  v-click
-  class="absolute -bottom-9 -left-7 w-80 opacity-50"
-  src="https://sli.dev/assets/arrow-bottom-left.svg"
-  alt=""
-/>
-<p v-after class="absolute bottom-23 left-45 opacity-30 transform -rotate-10">Here!</p>
-
----
-layout: two-cols
-layoutClass: gap-16
----
-
-# Table of contents
-
-You can use the `Toc` component to generate a table of contents for your slides:
-
-```html
-<Toc minDepth="1" maxDepth="1" />
+    style Main fill:#4a3500,stroke:#dcdcaa,stroke-width:3px
+    style Header fill:#3a2800,stroke:#dcdcaa,stroke-width:2px
+    style ItemList fill:#3a2800,stroke:#dcdcaa,stroke-width:2px
+    style Sidebar fill:#1a3a1a,stroke:#4ec9b0,stroke-width:2px
+    style App fill:#2d2d2d,stroke:#bbb,stroke-width:2px
 ```
 
-The title will be inferred from your slide content, or you can override it with `title` and `level` in your frontmatter.
-
-::right::
-
-<Toc text-sm minDepth="1" maxDepth="2" />
-
----
-layout: image-right
-image: https://cover.sli.dev
----
-
-# Code
-
-Use code snippets and get the highlighting directly, and even types hover!
-
-```ts [filename-example.ts] {all|4|6|6-7|9|all} twoslash
-// TwoSlash enables TypeScript hover information
-// and errors in markdown code blocks
-// More at https://shiki.style/packages/twoslash
-import { computed, ref } from 'vue'
-
-const count = ref(0)
-const doubled = computed(() => count.value * 2)
-
-doubled.value = 2
-```
-
-<arrow v-click="[4, 5]" x1="350" y1="310" x2="195" y2="342" color="#953" width="2" arrowSize="1" />
-
-<!-- This allow you to embed external code blocks -->
-<<< @/snippets/external.ts#snippet
-
-<!-- Footer -->
-
-[Learn more](https://sli.dev/features/line-highlighting)
-
-<!-- Inline style -->
-<style>
-.footnotes-sep {
-  @apply mt-5 opacity-10;
-}
-.footnotes {
-  @apply text-sm opacity-75;
-}
-.footnote-backref {
-  display: none;
-}
-</style>
+<p class="text-center mt-4 opacity-80">Not because children's props changed — because React doesn't know until it checks.</p>
 
 <!--
-Notes can also sync with clicks
-
-[click] This will be highlighted after the first click
-
-[click] Highlighted with `count = ref(0)`
-
-[click:3] Last click (skip two clicks)
+State changed in MainContent. React re-renders everything below it. Sidebar is unaffected — different branch. This is the reconciliation model. React can't know if children's props changed without actually running the functions.
 -->
 
 ---
-level: 2
----
 
-# Shiki Magic Move
+# Rendering is cheap
 
-Powered by [shiki-magic-move](https://shiki-magic-move.netlify.app/), Slidev supports animations across multiple code snippets.
+React's update cycle has three steps:
 
-Add multiple code blocks and wrap them with <code>````md magic-move</code> (four backticks) to enable the magic move. For example:
+```mermaid {scale: 0.85}
+graph LR
+    T["🎯 Trigger"] --> R["⚙️ Render"] --> C["✅ Commit"]
 
-````md magic-move {lines: true}
-```ts {*|2|*}
-// step 1
-const author = reactive({
-  name: 'John Doe',
-  books: [
-    'Vue 2 - Advanced Guide',
-    'Vue 3 - Basic Guide',
-    'Vue 4 - The Mystery'
-  ]
-})
+    style T fill:#2d2d2d,stroke:#bbb,stroke-width:2px
+    style R fill:#1a3a1a,stroke:#4ec9b0,stroke-width:3px
+    style C fill:#2d2d2d,stroke:#bbb,stroke-width:2px
 ```
 
-```ts {*|1-2|3-4|3-4,8}
-// step 2
-export default {
-  data() {
-    return {
-      author: {
-        name: 'John Doe',
-        books: [
-          'Vue 2 - Advanced Guide',
-          'Vue 3 - Basic Guide',
-          'Vue 4 - The Mystery'
-        ]
-      }
-    }
-  }
-}
-```
+<div class="grid grid-cols-3 gap-8 mt-8 text-center">
 
-```ts
-// step 3
-export default {
-  data: () => ({
-    author: {
-      name: 'John Doe',
-      books: [
-        'Vue 2 - Advanced Guide',
-        'Vue 3 - Basic Guide',
-        'Vue 4 - The Mystery'
-      ]
-    }
-  })
-}
-```
-
-Non-code blocks are ignored.
-
-```vue
-<!-- step 4 -->
-<script setup>
-const author = {
-  name: 'John Doe',
-  books: [
-    'Vue 2 - Advanced Guide',
-    'Vue 3 - Basic Guide',
-    'Vue 4 - The Mystery'
-  ]
-}
-</script>
-```
-````
-
----
-
-# Components
-
-<div grid="~ cols-2 gap-4">
 <div>
-
-You can use Vue components directly inside your slides.
-
-We have provided a few built-in components like `<Tweet/>`, `<BlueSky/>`, and `<Youtube/>` that you can use directly. And adding your custom components is also super easy.
-
-```html
-<Counter :count="10" />
-```
-
-<!-- ./components/Counter.vue -->
-<!-- <Counter :count="10" m="t-4" /> -->
-
-Check out [the guides](https://sli.dev/builtin/components.html) for more.
-
+<p class="text-lg font-bold text-[#569cd6]">Trigger</p>
+<p class="opacity-80">State changed</p>
 </div>
+
 <div>
-
-```html
-<Tweet id="1390115482657726468" />
-```
-
-<Tweet id="1390115482657726468" scale="0.65" />
-
+<p class="text-lg font-bold text-[#4ec9b0]">Render</p>
+<p class="opacity-80">Call component functions<br><strong>Pure computation, no DOM</strong></p>
 </div>
+
+<div>
+<p class="text-lg font-bold text-[#569cd6]">Commit</p>
+<p class="opacity-80">Diff old vs. new JSX<br>Apply <strong>minimal</strong> DOM updates</p>
+</div>
+
 </div>
 
 <!--
-Presenter note with **bold**, *italic*, and ~~striked~~ text.
-
-Also, HTML elements are valid:
-<div class="flex w-full">
-  <span style="flex-grow: 1;">Left content</span>
-  <span>Right content</span>
-</div>
+"Rendering" is just calling functions and comparing output — it doesn't touch the browser. The commit step applies the minimal necessary DOM changes. This is why the cascade isn't as scary as it sounds: React might re-render ten components but only update two DOM nodes.
 -->
 
 ---
-class: px-20
----
 
-# Themes
+# Purity is the contract
 
-Slidev comes with powerful theming support. Themes can provide styles, layouts, components, or even configurations for tools. Switching between themes by just **one edit** in your frontmatter:
+<div class="text-xl mt-8 leading-relaxed max-w-4xl">
 
-<div grid="~ cols-2 gap-2" m="t-2">
+Components must be **pure functions** of their inputs.
 
-```yaml
----
-theme: default
----
-```
+<v-clicks>
 
-```yaml
----
-theme: seriph
----
-```
+- Same props + same state → same JSX
+- Side effects don't belong in the render path
+- Creating and mutating **local** variables during render is fine
+- Purity means: don't touch anything that existed before your function was called
 
-<img border="rounded" src="https://github.com/slidevjs/themes/blob/main/screenshots/theme-default/01.png?raw=true" alt="">
+</v-clicks>
 
-<img border="rounded" src="https://github.com/slidevjs/themes/blob/main/screenshots/theme-seriph/01.png?raw=true" alt="">
-
-</div>
-
-Read more about [How to use a theme](https://sli.dev/guide/theme-addon#use-theme) and
-check out the [Awesome Themes Gallery](https://sli.dev/resources/theme-gallery).
-
----
-
-# Clicks Animations
-
-You can add `v-click` to elements to add a click animation.
-
-<div v-click>
-
-This shows up when you press <kbd>space</kbd> or <kbd>right</kbd>, or click outside the slide on the right.
-
-```html
-<div v-click>This shows up when you trigger a click animation.</div>
-```
-
-</div>
-
-<p v-click>
-You can also add modifiers to change the animation:
-</p>
-
-<div class="grid gap-3 mt-4 text-sm" style="grid-template-columns: repeat(3, 1fr) 1.5fr 1fr">
-  <div v-after.up class="p-3 rounded border border-primary/20 bg-primary/10">
-    <div class="font-mono text-xs opacity-60 mb-1">v-click.up</div>
-    <div>Slide from bottom</div>
-  </div>
-  <div v-click.fade-in class="p-3 rounded border border-primary/30 bg-primary/15">
-    <div class="font-mono text-xs opacity-60 mb-1">v-click.fade-in</div>
-    <div>Fade in</div>
-  </div>
-  <div v-click.fade class="p-3 rounded border border-primary/40 bg-primary/20">
-    <div class="font-mono text-xs opacity-60 mb-1">v-click.fade</div>
-    <div>Dim (0.5 opacity)</div>
-  </div>
-  <div v-click.fade.right.scale class="p-3 rounded border border-primary/50 bg-primary/25">
-    <div class="font-mono text-xs opacity-60 mb-1">v-click.fade.right.scale</div>
-    <div>Composed</div>
-  </div>
-  <div v-click.none class="p-3 rounded border border-primary/60 bg-primary/30">
-    <div class="font-mono text-xs opacity-60 mb-1">v-click.none</div>
-    <div>No transition</div>
-  </div>
 </div>
 
 <v-click>
 
-The <span v-mark.red="7"><code>v-mark</code> directive</span>
-also allows you to add
-<span v-mark.circle.orange="8">inline marks</span>
-, powered by [Rough Notation](https://roughnotation.com/):
+<div class="mt-8 p-4 rounded bg-[#252526] border-l-4 border-[#569cd6] text-lg">
+This is the assumption the React Compiler relies on.
+</div>
 
-```html
-<span v-mark.underline.orange>inline markers</span>
+</v-click>
+
+<!--
+This is the "Rules of React" in one sentence. If your component is impure — reading from or writing to things outside its scope during render — the whole model breaks down. The React Compiler can't optimize it. Effects won't behave predictably.
+-->
+
+---
+
+# Three buckets of logic
+
+<div class="grid grid-cols-3 gap-6 mt-8">
+
+<div class="p-5 rounded bg-[#252526] border-2 border-[#569cd6]">
+<p class="text-xl font-bold text-[#569cd6] mb-3">Render</p>
+<p class="text-base opacity-80 mb-4">Pure computation → JSX</p>
+<div class="text-base">
+
+- Filter/sort a list
+- `fullName = first + ' ' + last`
+- `date.toLocaleDateString()`
+
+</div>
+</div>
+
+<div class="p-5 rounded bg-[#252526] border-2 border-[#dcdcaa]">
+<p class="text-xl font-bold text-[#dcdcaa] mb-3">Event handler</p>
+<p class="text-base opacity-80 mb-4">User did something</p>
+<div class="text-base">
+
+- Submit a form
+- Delete an item
+- Add to cart
+
+</div>
+</div>
+
+<div class="p-5 rounded bg-[#252526] border-2 border-[#4ec9b0]">
+<p class="text-xl font-bold text-[#4ec9b0] mb-3">Effect</p>
+<p class="text-base opacity-80 mb-4">Sync with external world</p>
+<div class="text-base">
+
+- WebSocket connection
+- Polling timer
+- Browser resize listener
+
+</div>
+</div>
+
+</div>
+
+<v-click>
+
+<p class="text-center text-xl mt-8"><strong>Most bugs come from putting logic in the wrong bucket.</strong></p>
+
+</v-click>
+
+<!--
+This is your reference for the rest of the talk. When I say "that's an event handler, not an Effect" — this is what I mean. Keep this mental model.
+-->
+
+---
+layout: section
+---
+
+# useEffect is not onMount
+
+<!--
+This is where most AI-generated React code goes wrong. The Effect model is the most misunderstood part of React.
+-->
+
+---
+
+# What an Effect actually is
+
+<div class="text-xl mt-8 leading-relaxed max-w-4xl">
+
+Synchronization with something **outside** React:
+
+<v-clicks>
+
+- Browser APIs, timers, WebSocket, third-party widgets
+- It's an **escape hatch**, not the main event
+- If your first instinct is `useEffect`, pause
+
+</v-clicks>
+
+</div>
+
+<v-click>
+
+<div class="mt-8 p-5 rounded bg-[#252526] border-l-4 border-[#dcdcaa] text-xl">
+
+Most of the time the answer is:
+
+- A **computed value** during render
+- An **event handler**
+- A **library** that manages the Effect for you
+
+</div>
+
+</v-click>
+
+<!--
+Effects are for synchronizing React with something outside its world. Not for "doing stuff when the component loads." That's the lifecycle mental model from class components — it's outdated.
+-->
+
+---
+layout: two-cols-header
+---
+
+# Dependency arrays and cleanup
+
+::left::
+
+```tsx
+function Dashboard({ refreshInterval }) {
+  const [data, setData] = useState(null)
+
+  useEffect(() => {
+    const id = setInterval(async () => {
+      const res = await fetch('/api/data')
+      setData(await res.json())
+    }, refreshInterval)
+
+    return () => clearInterval(id)
+  }, [refreshInterval])
+
+  return <Chart data={data} />
+}
+```
+
+::right::
+
+<v-clicks>
+
+<div class="ml-4">
+
+**1.** Render with `refreshInterval = 5000`
+→ Start 5s timer
+
+**2.** User changes to `1000`
+→ **Cleanup**: clear 5s timer
+→ Start 1s timer
+
+**3.** Component unmounts
+→ **Cleanup**: clear 1s timer
+
+</div>
+
+</v-clicks>
+
+<!--
+The dependency array isn't "when to run" — it's "what this Effect synchronizes with." Every reactive value used inside must be declared. The cleanup function runs before each re-synchronization AND on unmount. Effects think in start/stop cycles, not mount/unmount.
+-->
+
+---
+
+# The `exhaustive-deps` rule
+
+<div class="text-xl mt-6 leading-relaxed">
+
+The `react-hooks/exhaustive-deps` lint rule checks that every reactive value your Effect reads is in the dependency array.
+
+</div>
+
+<v-click>
+
+<div class="mt-8 p-5 rounded bg-[#252526] border-2 border-[#f44747]">
+
+```tsx
+// eslint-disable-next-line react-hooks/exhaustive-deps
+```
+
+<p class="mt-4 text-xl">When you see this in AI-generated code, it <strong>almost always</strong> means the data flow is broken and the warning was silenced instead of fixed.</p>
+
+</div>
+
+</v-click>
+
+<!--
+This is one of the biggest red flags in AI-generated code. The linter is telling you something is wrong. The AI just suppresses it. The timer example from the previous slide: if we left refreshInterval out of the deps, the timer would never restart when the user changes the setting.
+-->
+
+---
+
+# You might not need an Effect
+
+## Deriving state? Just compute it.
+
+<div class="grid grid-cols-2 gap-6 mt-6">
+
+<div class="panel-bad">
+<p class="text-base font-bold text-[#f44747] mb-2">❌ What AI agents write</p>
+
+```tsx
+const [first, setFirst] = useState('Jane')
+const [last, setLast] = useState('Doe')
+const [fullName, setFullName] = useState('')
+
+useEffect(() => {
+  setFullName(first + ' ' + last)
+}, [first, last])
+```
+
+</div>
+
+<div v-click class="panel-good">
+<p class="text-base font-bold text-[#4ec9b0] mb-2">✅ Just compute it</p>
+
+```tsx
+const [first, setFirst] = useState('Jane')
+const [last, setLast] = useState('Doe')
+
+const fullName = first + ' ' + last
+```
+
+</div>
+
+</div>
+
+<v-click>
+
+<p class="text-xl mt-6">No Effect. No extra state. No unnecessary re-render.</p>
+
+</v-click>
+
+<!--
+This is the most common unnecessary Effect. If a value can be derived from existing state or props, just compute it. It runs during render — which is fine, that's what render is for. The Effect version causes an extra render cycle: render with stale fullName, then Effect fires, sets state, triggers another render.
+-->
+
+---
+
+# The fetch trap
+
+What it takes to get data fetching right in a `useEffect`:
+
+````md magic-move {lines: true}
+```tsx
+// Layer 1: What AI agents write
+function SearchResults({ query }) {
+  const [results, setResults] = useState(null)
+
+  useEffect(() => {
+    async function fetchResults() {
+      const res = await fetch(`/api/search?q=${query}`)
+      const data = await res.json()
+      setResults(data)
+    }
+    fetchResults()
+  }, [query])
+
+  return <ResultsList items={results} />
+}
+```
+
+```tsx
+// Layer 2: Add loading and error states
+function SearchResults({ query }) {
+  const [results, setResults] = useState(null)
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState(null)
+
+  useEffect(() => {
+    async function fetchResults() {
+      setLoading(true)
+      try {
+        const res = await fetch(`/api/search?q=${query}`)
+        const data = await res.json()
+        setResults(data)
+      } catch (err) {
+        setError(err)
+      } finally {
+        setLoading(false)
+      }
+    }
+    fetchResults()
+  }, [query])
+}
+```
+
+```tsx
+// Layer 3: Fix the race condition
+function SearchResults({ query }) {
+  const [results, setResults] = useState(null)
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState(null)
+
+  useEffect(() => {
+    const controller = new AbortController()
+    async function fetchResults() {
+      setLoading(true)
+      try {
+        const res = await fetch(`/api/search?q=${query}`, {
+          signal: controller.signal,
+        })
+        const data = await res.json()
+        setResults(data)
+      } catch (err) {
+        if (err.name !== 'AbortError') setError(err)
+      } finally {
+        setLoading(false)
+      }
+    }
+    fetchResults()
+    return () => controller.abort()
+  }, [query])
+}
+```
+
+```tsx
+// The punchline: use a library
+function SearchResults({ query }) {
+  const { data, isLoading, error } = useQuery({
+    queryKey: ['search', query],
+    queryFn: async () => {
+      const res = await fetch(`/api/search?q=${query}`)
+      return res.json()
+    },
+  })
+
+  return <ResultsList items={data} />
+}
+```
+````
+
+<!--
+Walk through each layer: naive (no loading, no error, race condition), then add loading/error (tripled state), then fix the race condition with AbortController (20 lines of boilerplate), then the punchline: TanStack Query does all of this in 6 lines PLUS gives you caching, deduplication, background revalidation.
+-->
+
+---
+
+# Why TanStack Query?
+
+<div class="text-xl mt-6">
+
+Beyond correctness, you get:
+
+</div>
+
+<v-clicks>
+
+<div class="grid grid-cols-2 gap-6 mt-8">
+
+<div class="p-4 rounded bg-[#252526]">
+<p class="font-bold text-[#569cd6] text-lg">Caching</p>
+<p class="opacity-80">Navigate away and back — data is instant, no spinner</p>
+</div>
+
+<div class="p-4 rounded bg-[#252526]">
+<p class="font-bold text-[#569cd6] text-lg">Background revalidation</p>
+<p class="opacity-80">Show stale data immediately, refresh behind the scenes</p>
+</div>
+
+<div class="p-4 rounded bg-[#252526]">
+<p class="font-bold text-[#569cd6] text-lg">Request deduplication</p>
+<p class="opacity-80">10 components, same data → 1 fetch</p>
+</div>
+
+<div class="p-4 rounded bg-[#252526]">
+<p class="font-bold text-[#569cd6] text-lg">Built-in states</p>
+<p class="opacity-80">Loading, error, success — no manual useState wiring</p>
+</div>
+
+</div>
+
+</v-clicks>
+
+<v-click>
+
+<p class="text-xl mt-8 text-center"><strong>Data fetching is solved infrastructure. Don't hand-roll it in a useEffect.</strong></p>
+
+</v-click>
+
+<!--
+This isn't just cleaner code — it's a better user experience. Caching alone is worth the library. The principle: hide the Effect inside a library, expose a clean API. Same thing we'll see with custom hooks.
+-->
+
+---
+layout: section
+---
+
+# useState — less is more
+
+<!--
+The AI agent's favourite hook and the source of so much redundant state.
+-->
+
+---
+
+# Don't store what you can compute
+
+<div class="grid grid-cols-2 gap-6 mt-6">
+
+<div class="panel-bad">
+<p class="text-base font-bold text-[#f44747] mb-2">❌ Redundant state</p>
+
+```tsx
+const [items, setItems] = useState([])
+const [selected, setSelected] = useState([])
+const [selectedCount, setSelectedCount]
+  = useState(0)
+
+useEffect(() => {
+  setSelectedCount(selected.length)
+}, [selected])
+```
+
+</div>
+
+<div v-click class="panel-good">
+<p class="text-base font-bold text-[#4ec9b0] mb-2">✅ Derived value</p>
+
+```tsx
+const [items, setItems] = useState([])
+const [selected, setSelected] = useState([])
+
+const selectedCount = selected.length
+```
+
+</div>
+
+</div>
+
+<v-click>
+
+<div class="mt-8 text-xl">
+
+Think of it like **database normalization** — don't store derived data and then pay the cost to keep it in sync.
+
+</div>
+
+</v-click>
+
+<!--
+If you can calculate it from existing state or props, don't store it. The analogy to database normalization resonates well with backend/data engineers in the audience.
+-->
+
+---
+
+# 🚩 Red flag: a useState per form field
+
+<div class="mt-6">
+
+```tsx
+function RegistrationForm() {
+  const [firstName, setFirstName] = useState('')
+  const [lastName, setLastName] = useState('')
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
+  const [confirmPassword, setConfirmPassword] = useState('')
+  const [phone, setPhone] = useState('')
+  const [company, setCompany] = useState('')
+  const [role, setRole] = useState('')
+  // ... 8 onChange handlers below ...
+}
+```
+
+</div>
+
+<v-click>
+
+<div class="mt-6 p-4 rounded bg-[#252526] border-l-4 border-[#dcdcaa] text-xl">
+Your AI agent wrote this. Use a form library instead — <strong>TanStack Form</strong>, <strong>React Hook Form</strong>, or even a simple <code>useReducer</code>.
+</div>
+
+</v-click>
+
+<!--
+You almost never need a useState per field. Form libraries handle validation, dirty tracking, submission, and error states. This wall of boilerplate is a code smell that the AI doesn't recognize.
+-->
+
+---
+layout: section
+---
+
+# You might not need useMemo and useCallback
+
+<!--
+The AI's other favourite hooks. Used reflexively, justified never.
+-->
+
+---
+
+# What memoization means
+
+<div class="text-2xl mt-12 leading-relaxed max-w-4xl">
+
+**Caching the result of a function so you can skip re-running it when the inputs haven't changed.**
+
+</div>
+
+<v-click>
+
+<div class="text-xl mt-8 leading-relaxed max-w-4xl opacity-80">
+
+That's all `useMemo` and `useCallback` do. React remembers the previous inputs and output, and returns the cached value if inputs are the same.
+
+**It's not free** — React still stores the old value and compares dependencies on every render.
+
+</div>
+
+</v-click>
+
+<!--
+One sentence definition. The key insight is that memoization has a cost. Storing values, comparing dependencies. If the thing you're caching is cheaper than the caching overhead, you're making things worse.
+-->
+
+---
+
+# useCallback as a band-aid
+
+````md magic-move {lines: true}
+```tsx
+// Step 1: AI writes this, linter complains
+function Settings({ userId, theme }) {
+  const savePreference = (key, value) => {
+    localStorage.setItem(`${userId}:${key}`, JSON.stringify(value))
+  }
+
+  useEffect(() => {
+    savePreference('theme', theme)
+  }, [theme])
+  //    ⚠️ 'savePreference' missing from dependency array
+}
+```
+
+```tsx
+// Step 2: AI "fixes" by wrapping in useCallback
+function Settings({ userId, theme }) {
+  const savePreference = useCallback((key, value) => {
+    localStorage.setItem(`${userId}:${key}`, JSON.stringify(value))
+  }, [userId])
+
+  useEffect(() => {
+    savePreference('theme', theme)
+  }, [theme, savePreference])
+  // Linter happy — but Effect now re-runs when userId changes too
+}
+```
+
+```tsx
+// Step 3: The real fix — inline it
+function Settings({ userId, theme }) {
+  useEffect(() => {
+    localStorage.setItem(`${userId}:theme`, JSON.stringify(theme))
+  }, [userId, theme])
+}
+```
+````
+
+<v-click>
+
+<p class="text-xl mt-4">When the linter says a function is missing from deps, the answer is usually to <strong>inline it</strong>, not to memoize it.</p>
+
+</v-click>
+
+<!--
+Step 1: linter says savePreference is missing. Step 2: AI wraps in useCallback — now you have two dependency arrays to maintain, and a hidden coupling where userId changes trigger the effect too. Step 3: just put the code in the effect. One effect, explicit deps, no useCallback. The userId dependency is now visible and intentional.
+-->
+
+---
+
+# The unnecessary useMemo
+
+<div class="grid grid-cols-2 gap-6 mt-6">
+
+<div class="panel-bad">
+<p class="text-base font-bold text-[#f44747] mb-2">❌ Premature memoization</p>
+
+```tsx
+const filteredItems = useMemo(() => {
+  return items.filter(item =>
+    item.name.toLowerCase()
+      .includes(searchTerm.toLowerCase())
+  )
+}, [items, searchTerm])
+```
+
+</div>
+
+<div v-click class="panel-good">
+<p class="text-base font-bold text-[#4ec9b0] mb-2">✅ Just compute it</p>
+
+```tsx
+const filteredItems = items.filter(item =>
+  item.name.toLowerCase()
+    .includes(searchTerm.toLowerCase())
+)
+```
+
+</div>
+
+</div>
+
+<v-click>
+
+<div class="mt-8 text-xl">
+
+Filtering 1,000 items takes **< 0.1ms**. The `useMemo` overhead (tracking deps, comparing values, maintaining cache) can exceed the cost of just recomputing.
+
+</div>
+
+</v-click>
+
+<!--
+AI agents wrap every .filter() and .map() in useMemo because iterating sounds expensive. It's not. Measure before memoizing. The useMemo overhead itself — storing the old array, comparing dependencies every render — can actually cost more than the filter.
+-->
+
+---
+
+# When useMemo earns its keep
+
+<div class="grid grid-cols-2 gap-6 mt-6">
+
+<div>
+
+```tsx
+function RenderPrimes({ iterations, multiplier }) {
+  const primes = calculatePrimes(
+    iterations, multiplier
+  )
+  return <div>Primes! {primes}</div>
+}
+```
+
+</div>
+
+<div v-click>
+
+```tsx
+function RenderPrimes({ iterations, multiplier }) {
+  const primes = useMemo(
+    () => calculatePrimes(iterations, multiplier),
+    [iterations, multiplier],
+  )
+  return <div>Primes! {primes}</div>
+}
+```
+
+</div>
+
+</div>
+
+<v-click>
+
+<div class="mt-8 text-xl">
+
+The function is **genuinely expensive** and you can't make it faster — you can only skip it when inputs haven't changed.
+
+**That's** the one job `useMemo` is for.
+
+</div>
+
+</v-click>
+
+<!--
+Here's the contrast. calculatePrimes is actually expensive — maybe 50ms or more. You can't optimize the algorithm further. The only option is to avoid re-running it when the inputs haven't changed. That's when useMemo earns its keep.
+-->
+
+---
+
+# The React Compiler
+
+<div class="text-xl mt-8 leading-relaxed max-w-4xl">
+
+<v-clicks>
+
+- A **build-time Babel plugin** that automatically inserts `useMemo` and `useCallback` for you
+- You write plain code — the compiler figures out what's safe to cache
+- Production-ready as of **React 19**, used at Meta
+- If something violates the Rules of React, the compiler skips it — adoption is incremental and safe
+- **Recommendation**: add it to your projects today
+
+</v-clicks>
+
+</div>
+
+<v-click>
+
+<div class="mt-8 p-4 rounded bg-[#252526] border-l-4 border-[#4ec9b0] text-xl">
+Practical step: update <code>eslint-plugin-react-hooks</code> to the latest version — its new lints align with compiler expectations.
+</div>
+
+</v-click>
+
+<!--
+This is the endgame for manual memoization. The compiler does it automatically, correctly, and at zero runtime cost. You can remove all your manual useMemo/useCallback calls and let the compiler handle it. But it relies on purity — which is why section 2 matters so much.
+-->
+
+---
+layout: section
+---
+
+# Custom hooks
+
+The abstraction you actually want
+
+<!--
+If the last few sections were about what NOT to do, this one is about the positive pattern. The thing that makes React code composable and maintainable.
+-->
+
+---
+
+# The composability ladder
+
+```mermaid {scale: 0.85}
+graph LR
+    E["Elements<br/><small>input, button, form</small>"] -->|"compose into"| C["Components<br/><small>SearchBar, ResultsList</small>"]
+    C -->|"compose into"| U["UI<br/><small>Dashboard, App</small>"]
+
+    H1["Built-in hooks<br/><small>useState, useEffect</small>"] -->|"compose into"| H2["Custom hooks<br/><small>useDebounce, useWindowSize</small>"]
+    H2 -->|"compose into"| H3["Behavior<br/><small>useSearch, usePolling</small>"]
+```
+
+<v-click>
+
+<div class="text-xl mt-8 text-center">
+
+**Components compose UI. Hooks compose logic.**
+
+The composition model is fractal — same principle at every scale.
+
+</div>
+
+</v-click>
+
+<!--
+If a component is a function that returns UI, a custom hook is a function that returns behavior. Same nesting, same composition, different axis. You build complex behavior from simple pieces just like you build complex UIs from simple components.
+-->
+
+---
+
+# Before: inline wiring
+
+```tsx
+function Dashboard() {
+  const [width, setWidth] = useState(window.innerWidth)
+  const [height, setHeight] = useState(window.innerHeight)
+  const [debouncedWidth, setDebouncedWidth] = useState(width)
+  const [debouncedHeight, setDebouncedHeight] = useState(height)
+
+  useEffect(() => {
+    function handleResize() {
+      setWidth(window.innerWidth)
+      setHeight(window.innerHeight)
+    }
+    window.addEventListener('resize', handleResize)
+    return () => window.removeEventListener('resize', handleResize)
+  }, [])
+
+  useEffect(() => {
+    const id = setTimeout(() => setDebouncedWidth(width), 150)
+    return () => clearTimeout(id)
+  }, [width])
+
+  useEffect(() => {
+    const id = setTimeout(() => setDebouncedHeight(height), 150)
+    return () => clearTimeout(id)
+  }, [height])
+
+  return <div>Viewport: {debouncedWidth}×{debouncedHeight}</div>
+}
+```
+
+<!--
+Four useState calls. Three useEffects. All interleaved in one component. You can't reuse any of this. You can't test any of it in isolation. And the intent — "I want debounced window dimensions" — is buried under mechanism.
+-->
+
+---
+
+# After: composed hooks
+
+```tsx
+function useDebounce(value, delay) {
+  const [debounced, setDebounced] = useState(value)
+  useEffect(() => {
+    const id = setTimeout(() => setDebounced(value), delay)
+    return () => clearTimeout(id)
+  }, [value, delay])
+  return debounced
+}
+
+function useWindowSize() {
+  const [size, setSize] = useState({
+    width: window.innerWidth, height: window.innerHeight,
+  })
+  useEffect(() => {
+    const handleResize = () =>
+      setSize({ width: window.innerWidth, height: window.innerHeight })
+    window.addEventListener('resize', handleResize)
+    return () => window.removeEventListener('resize', handleResize)
+  }, [])
+  return { width: useDebounce(size.width, 150), height: useDebounce(size.height, 150) }
+}
+```
+
+<v-click>
+
+```tsx
+function Dashboard() {
+  const { width, height } = useWindowSize()
+  return <div>Viewport: {width}×{height}</div>
+}
 ```
 
 </v-click>
 
-<div v-click mt-12>
-
-[Learn more](https://sli.dev/guide/animations#click-animation)
-
-</div>
+<!--
+Read it bottom to top: Dashboard calls useWindowSize, which calls useDebounce, which is just useState + useEffect. Hooks all the way down. Each piece is testable, reusable, and its intent is clear from its name. The two Effects are deliberately separate — they synchronize with different things.
+-->
 
 ---
+layout: section
+---
 
-# Motions
+# Lean on the platform
 
-Motion animations are powered by [@vueuse/motion](https://motion.vueuse.org/), triggered by `v-motion` directive.
+Sometimes the best React code is less React code
 
-```html
+<!--
+Final section. You've spent 40 minutes learning how to use React's tools correctly. The lesson here: sometimes the right answer is to not use them at all.
+-->
+
+---
+layout: two-cols-header
+---
+
+# `<button>` vs `<div onClick>`
+
+::left::
+
+<div class="panel-bad">
+<p class="text-base font-bold text-[#f44747] mb-2">❌ What AI agents write</p>
+
+```tsx
 <div
-  v-motion
-  :initial="{ x: -80 }"
-  :enter="{ x: 0 }"
-  :click-3="{ x: 80 }"
-  :leave="{ x: 1000 }"
+  className="btn"
+  onClick={handleDelete}
+  role="button"
+  tabIndex={0}
+  onKeyDown={(e) => {
+    if (e.key === 'Enter'
+      || e.key === ' ') {
+      handleDelete()
+    }
+  }}
 >
-  Slidev
+  Delete
 </div>
 ```
 
-<div class="w-60 relative">
-  <div class="relative w-40 h-40">
-    <img
-      v-motion
-      :initial="{ x: 800, y: -100, scale: 1.5, rotate: -50 }"
-      :enter="final"
-      class="absolute inset-0"
-      src="https://sli.dev/logo-square.png"
-      alt=""
-    />
-    <img
-      v-motion
-      :initial="{ y: 500, x: -100, scale: 2 }"
-      :enter="final"
-      class="absolute inset-0"
-      src="https://sli.dev/logo-circle.png"
-      alt=""
-    />
-    <img
-      v-motion
-      :initial="{ x: 600, y: 400, scale: 2, rotate: 100 }"
-      :enter="final"
-      class="absolute inset-0"
-      src="https://sli.dev/logo-triangle.png"
-      alt=""
-    />
-  </div>
-
-  <div
-    class="text-5xl absolute top-14 left-40 text-[#2B90B6] -z-1"
-    v-motion
-    :initial="{ x: -80, opacity: 0}"
-    :enter="{ x: 0, opacity: 1, transition: { delay: 2000, duration: 1000 } }">
-    Slidev
-  </div>
-</div>
-
-<!-- vue script setup scripts can be directly used in markdown, and will only affects current page -->
-<script setup lang="ts">
-const final = {
-  x: 0,
-  y: 0,
-  rotate: 0,
-  scale: 1,
-  transition: {
-    type: 'spring',
-    damping: 10,
-    stiffness: 20,
-    mass: 2
-  }
-}
-</script>
-
-<div
-  v-motion
-  :initial="{ x:35, y: 30, opacity: 0}"
-  :enter="{ y: 0, opacity: 1, transition: { delay: 3500 } }">
-
-[Learn more](https://sli.dev/guide/animations.html#motion)
+<p class="text-sm mt-2 opacity-70">6 props to fake a button</p>
 
 </div>
 
----
+::right::
 
-# $\LaTeX$
+<div v-click class="panel-good ml-4">
+<p class="text-base font-bold text-[#4ec9b0] mb-2">✅ What you should write</p>
 
-$\LaTeX$ is supported out-of-box. Powered by [$\KaTeX$](https://katex.org/).
-
-<div h-3 />
-
-Inline $\sqrt{3x-1}+(1+x)^2$
-
-Block
-$$ {1|3|all}
-\begin{aligned}
-\nabla \cdot \vec{E} &= \frac{\rho}{\varepsilon_0} \\
-\nabla \cdot \vec{B} &= 0 \\
-\nabla \times \vec{E} &= -\frac{\partial\vec{B}}{\partial t} \\
-\nabla \times \vec{B} &= \mu_0\vec{J} + \mu_0\varepsilon_0\frac{\partial\vec{E}}{\partial t}
-\end{aligned}
-$$
-
-[Learn more](https://sli.dev/features/latex)
-
----
-
-# Diagrams
-
-You can create diagrams / graphs from textual descriptions, directly in your Markdown.
-
-<div class="grid grid-cols-4 gap-5 pt-4 -mb-6">
-
-```mermaid {scale: 0.5, alt: 'A simple sequence diagram'}
-sequenceDiagram
-    Alice->John: Hello John, how are you?
-    Note over Alice,John: A typical interaction
+```tsx
+<button
+  className="btn"
+  onClick={handleDelete}
+>
+  Delete
+</button>
 ```
 
-```mermaid {theme: 'neutral', scale: 0.8}
-graph TD
-B[Text] --> C{Decision}
-C -->|One| D[Result 1]
-C -->|Two| E[Result 2]
-```
-
-```mermaid
-mindmap
-  root((mindmap))
-    Origins
-      Long history
-      ::icon(fa fa-book)
-      Popularisation
-        British popular psychology author Tony Buzan
-    Research
-      On effectiveness<br/>and features
-      On Automatic creation
-        Uses
-            Creative techniques
-            Strategic planning
-            Argument mapping
-    Tools
-      Pen and paper
-      Mermaid
-```
-
-```plantuml {scale: 0.7}
-@startuml
-
-package "Some Group" {
-  HTTP - [First Component]
-  [Another Component]
-}
-
-node "Other Groups" {
-  FTP - [Second Component]
-  [First Component] --> FTP
-}
-
-cloud {
-  [Example 1]
-}
-
-database "MySql" {
-  folder "This is my folder" {
-    [Folder 3]
-  }
-  frame "Foo" {
-    [Frame 4]
-  }
-}
-
-[Another Component] --> [Example 1]
-[Example 1] --> [Folder 3]
-[Folder 3] --> [Frame 4]
-
-@enduml
-```
+<p class="text-sm mt-2 opacity-70">2 props. Keyboard, focus, and screen reader support built in.</p>
 
 </div>
 
-Learn more: [Mermaid Diagrams](https://sli.dev/features/mermaid) and [PlantUML Diagrams](https://sli.dev/features/plantuml)
+<div v-click class="ml-4 mt-6 text-lg">
 
----
-foo: bar
-dragPos:
-  square: 691,32,167,_,-16
----
+The correct version is **half the code**.
 
-# Draggable Elements
+And the `<div>` version is *still broken*: no long-press, no form submission, assistive tech may not treat it identically.
 
-Double-click on the draggable elements to edit their positions.
+</div>
 
-<br>
-
-###### Directive Usage
-
-```md
-<img v-drag="'square'" src="https://sli.dev/logo.png">
-```
-
-<br>
-
-###### Component Usage
-
-```md
-<v-drag text-3xl>
-  <div class="i-carbon:arrow-up" />
-  Use the `v-drag` component to have a draggable container!
-</v-drag>
-```
-
-<v-drag pos="663,206,261,_,-15">
-  <div text-center text-3xl border border-main rounded>
-    Double-click me!
-  </div>
-</v-drag>
-
-<img v-drag="'square'" src="https://sli.dev/logo.png">
-
-###### Draggable Arrow
-
-```md
-<v-drag-arrow two-way />
-```
-
-<v-drag-arrow pos="67,452,253,46" two-way op70 />
-
----
-src: ./pages/imported-slides.md
-hide: false
----
+<!--
+The single most common accessibility failure in AI-generated code. A div with onClick looks like a button but is invisible to keyboards and screen readers. The "fix" is to bolt on role, tabIndex, and onKeyDown — manually reimplementing what button gives you for free. Using the right element isn't extra work. It's less.
+-->
 
 ---
 
-# Monaco Editor
+# `<dialog>` vs the custom modal
 
-Slidev provides built-in Monaco Editor support.
+````md magic-move {lines: true}
+```tsx
+// What AI agents write: ~35 lines of hooks
+function Modal({ open, onClose, children }) {
+  const ref = useRef(null)
 
-Add `{monaco}` to the code block to turn it into an editor:
+  useEffect(() => {
+    const handleEscape = (e) => {
+      if (e.key === 'Escape') onClose()
+    }
+    document.addEventListener('keydown', handleEscape)
+    return () => document.removeEventListener('keydown', handleEscape)
+  }, [onClose])
 
-```ts {monaco}
-import { ref } from 'vue'
-import { emptyArray } from './external'
+  useEffect(() => {
+    if (open) document.body.style.overflow = 'hidden'
+    return () => { document.body.style.overflow = '' }
+  }, [open])
 
-const arr = ref(emptyArray(10))
+  useEffect(() => {
+    if (open && ref.current) ref.current.querySelector('button')?.focus()
+  }, [open])
+
+  if (!open) return null
+  return (
+    <div className="backdrop" onClick={onClose}>
+      <div ref={ref} className="modal" onClick={(e) => e.stopPropagation()}>
+        {children}
+      </div>
+    </div>
+  )
+}
 ```
 
-Use `{monaco-run}` to create an editor that can execute the code directly in the slide:
+```tsx
+// With <dialog>: ~12 lines
+function Modal({ open, onClose, children }) {
+  const ref = useRef(null)
 
-```ts {monaco-run}
-import { version } from 'vue'
-import { emptyArray, sayHello } from './external'
+  useEffect(() => {
+    const dialog = ref.current
+    if (open) dialog.showModal()
+    else dialog.close()
+  }, [open])
 
-sayHello()
-console.log(`vue ${version}`)
-console.log(emptyArray<number>(10).reduce(fib => [...fib, fib.at(-1)! + fib.at(-2)!], [1, 1]))
+  return (
+    <dialog ref={ref} onClose={onClose}>
+      {children}
+    </dialog>
+  )
+}
 ```
+````
+
+<!--
+Walk through what vanished: Escape key handling — built into dialog. Focus trapping — built into showModal(). Scroll lock — built into showModal() (marks rest of page inert). Backdrop — built into ::backdrop pseudo-element. Three useEffects, a ref query, scroll lock cleanup, manual backdrop — all gone. The one remaining useEffect synchronizes React state with the imperative showModal/close API — exactly what Effects are for.
+-->
+
+---
+
+# What `<dialog>` gives you for free
+
+<div class="grid grid-cols-2 gap-8 mt-8">
+
+<div>
+
+<v-clicks>
+
+- **Escape key** → fires `close` event
+- **Focus trapping** → automatic with `showModal()`
+- **Scroll lock** → rest of page marked `inert`
+- **Backdrop** → `::backdrop` pseudo-element
+- **Return focus** → goes back on close
+
+</v-clicks>
+
+</div>
+
+<div v-click class="p-5 rounded bg-[#252526] border-l-4 border-[#4ec9b0]">
+
+<p class="text-xl font-bold text-[#4ec9b0] mb-4">Three Effects deleted.</p>
+
+The one remaining Effect synchronizes React state with the imperative `showModal()`/`close()` API — **exactly** what Effects are for.
+
+<p class="mt-6 text-lg opacity-80">The best custom hook is the one you don't write.</p>
+
+</div>
+
+</div>
+
+<!--
+This is the capstone. Everything from sections 3, 4, and 6 collapses into nothing because the platform already solved it. That's the principle: check if the browser gives it to you for free before reaching for React.
+-->
+
+---
+
+# 🚩 Platform red flags
+
+<div class="mt-8 text-xl leading-relaxed">
+
+<v-clicks>
+
+- `<div onClick>` or `<span onClick>` instead of `<button>` or `<a>` — no keyboard support, no screen reader announcement
+
+- A modal built from `<div>` + `useState` + multiple `useEffect`s when `<dialog>` handles all of it
+
+- No landmark elements (`<main>`, `<nav>`, `<header>`, `<footer>`) — the entire page is `<div>`s, making screen reader navigation impossible
+
+</v-clicks>
+
+</div>
+
+<!--
+Quick summary of the platform smells. These are things to look for in PR review. The AI doesn't know about them because it learned from a decade of div-based code.
+-->
+
+---
+layout: two-cols-header
+---
+
+# PR review checklist
+
+Your takeaway from this talk.
+
+::left::
+
+<v-clicks>
+
+- [ ] `useEffect` that sets derived state?
+- [ ] `useEffect` reacting to a user event?
+- [ ] Hand-rolled `fetch` in `useEffect`?
+- [ ] `eslint-disable-next-line exhaustive-deps`?
+- [ ] `useCallback`/`useMemo` without measurable perf problem?
+- [ ] Function in `useCallback` that should be inlined?
+
+</v-clicks>
+
+::right::
+
+<v-clicks>
+
+- [ ] Duplicated stateful logic → custom hook?
+- [ ] Many `useState` calls for a form?
+- [ ] `<div onClick>` instead of `<button>`?
+- [ ] Custom modal instead of `<dialog>`?
+- [ ] `any` types or `as` casts papering over broken flow?
+
+</v-clicks>
+
+<!--
+This is your cheat sheet. Put this somewhere visible when reviewing AI-generated React code. Every item traces back to a section we covered today. Leave this on screen during Q&A.
+-->
+
+---
+
+# Resources
+
+<div class="grid grid-cols-2 gap-8 mt-8">
+
+<div>
+
+### Tooling to add today
+
+<v-clicks>
+
+- **`eslint-plugin-react-hooks`** — latest version includes React Compiler lints
+- **React Compiler** — automatic memoization, zero runtime cost
+- **TanStack Query** — data fetching as solved infrastructure
+
+</v-clicks>
+
+</div>
+
+<div>
+
+### Further reading
+
+<v-clicks>
+
+- [react.dev](https://react.dev) — the official docs are excellent
+- [You Might Not Need an Effect](https://react.dev/learn/you-might-not-need-an-effect)
+- [Keeping Components Pure](https://react.dev/learn/keeping-components-pure)
+
+</v-clicks>
+
+</div>
+
+</div>
+
+<!--
+Three concrete actions: add the eslint plugin, add the compiler, add TanStack Query. The official React docs at react.dev are genuinely great — they were rewritten from scratch in 2023 with hooks-first thinking.
+-->
 
 ---
 layout: center
 class: text-center
 ---
 
-# Learn More
+# Questions?
 
-[Documentation](https://sli.dev) · [GitHub](https://github.com/slidevjs/slidev) · [Showcases](https://sli.dev/resources/showcases)
+<p class="text-xl mt-8 opacity-60">The PR checklist is on the previous slide — feel free to screenshot it.</p>
 
-<PoweredBySlidev mt-10 />
+<!--
+Open floor for questions. Keep the PR checklist slide accessible if someone asks to go back.
+-->
