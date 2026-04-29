@@ -1,0 +1,169 @@
+:root {
+  --slidev-theme-primary: #569cd6;
+  --slidev-theme-accent: #4ec9b0;
+  --slidev-slide-container-background: #1e1e1e;
+}
+
+.slidev-layout {
+  background: #1e1e1e !important;
+  color: #e8e8e8;
+  padding: 2.5rem 3rem;
+  font-size: 1.3rem;
+  line-height: 1.6;
+}
+
+/* ─── Typography ─── */
+
+.slidev-layout h1 {
+  font-size: 2.8rem;
+  font-weight: 700;
+  color: #569cd6;
+  border-bottom: 3px solid #569cd6;
+  padding-bottom: 0.4rem;
+  margin-bottom: 1.2rem;
+}
+
+.slidev-layout h2 {
+  font-size: 2rem;
+  font-weight: 600;
+  color: #4ec9b0;
+}
+
+.slidev-layout h3 {
+  font-size: 1.6rem;
+  font-weight: 600;
+  color: #dcdcaa;
+}
+
+.slidev-layout p,
+.slidev-layout li {
+  font-size: 1.25rem;
+  line-height: 1.7;
+}
+
+.slidev-layout li {
+  margin-bottom: 0.4em;
+}
+
+.slidev-layout strong {
+  color: #dcdcaa;
+}
+
+/* ─── Inline code ─── */
+
+.slidev-layout code:not(pre code) {
+  background: #2d2d2d;
+  border: 1px solid #999;
+  border-radius: 4px;
+  padding: 0.15em 0.4em;
+  font-size: 0.95em;
+  color: #ce9178;
+}
+
+/* ─── Code blocks ─── */
+
+.slidev-layout pre {
+  border: 2px solid #999 !important;
+  border-radius: 8px;
+  font-size: 1.05rem !important;
+}
+
+.slidev-layout .shiki {
+  background: #1e1e1e !important;
+}
+
+.slidev-layout .shiki .line-number,
+.slidev-layout pre .line-numbers {
+  color: #aaa !important;
+  opacity: 1 !important;
+}
+
+/* ─── Mermaid diagrams — high contrast for projectors ─── */
+
+.mermaid {
+  font-size: 1.1rem !important;
+}
+
+.mermaid rect,
+.mermaid .node rect,
+.mermaid .node circle,
+.mermaid .node polygon,
+.mermaid .cluster rect {
+  stroke: #bbb !important;
+  stroke-width: 2.5px !important;
+}
+
+.mermaid text,
+.mermaid .nodeLabel,
+.mermaid .edgeLabel,
+.mermaid .label {
+  fill: #fff !important;
+  color: #fff !important;
+  font-size: 1rem !important;
+}
+
+.mermaid .nodeLabel,
+.mermaid .label div,
+.mermaid foreignObject div {
+  color: #fff !important;
+}
+
+.mermaid .edgePath .path,
+.mermaid line {
+  stroke: #bbb !important;
+  stroke-width: 2px !important;
+}
+
+.mermaid marker path {
+  fill: #bbb !important;
+}
+
+/* ─── Blockquotes ─── */
+
+.slidev-layout blockquote {
+  border-left: 4px solid #569cd6;
+  background: #252526;
+  padding: 0.8rem 1.2rem;
+  margin: 1rem 0;
+  border-radius: 0 6px 6px 0;
+}
+
+/* ─── Tables ─── */
+
+.slidev-layout table {
+  border-collapse: collapse;
+}
+
+.slidev-layout th,
+.slidev-layout td {
+  border: 1.5px solid #999;
+  padding: 0.5rem 0.8rem;
+}
+
+.slidev-layout th {
+  background: #252526;
+  color: #569cd6;
+}
+
+/* ─── Utility classes for slide content ─── */
+
+.red-flag-box {
+  background: rgba(244, 71, 71, 0.08);
+  border: 2px solid #f44747;
+  border-radius: 8px;
+  padding: 1.2rem 1.5rem;
+}
+
+.panel-bad {
+  background: rgba(244, 71, 71, 0.06);
+  border: 2px solid rgba(244, 71, 71, 0.4);
+  border-radius: 8px;
+  padding: 1rem;
+}
+
+.panel-good {
+  background: rgba(78, 201, 176, 0.06);
+  border: 2px solid rgba(78, 201, 176, 0.4);
+  border-radius: 8px;
+  padding: 1rem;
+}
