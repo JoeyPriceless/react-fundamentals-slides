@@ -3,6 +3,8 @@
 **Format:** Lunch & Learn, 50 minutes
 **Audience:** Backend/data engineers and PMs/designers writing React via AI agents (primary). Fullstack engineers who haven't revisited fundamentals (secondary).
 
+**Slidev resources:** https://sli.dev/llms.txt
+
 ---
 
 ## 1. Why this talk? (2 min)
@@ -45,8 +47,6 @@ React's update cycle has three steps: **Trigger** (state changed), **Render** (R
 
 Components must be pure functions of their inputs. Same props + same state → same JSX. Side effects don't belong in the render path. This is the "Rules of React" in one sentence, and it's the assumption the React Compiler relies on. Creating and mutating local variables *during* render is fine — purity means don't touch anything that existed before your function was called.
 
-Quick aside: why Strict Mode double-renders in dev — it's testing your purity assumption. If your component does something different the second time, you have a bug.
-
 ### The three buckets of logic
 
 1. **Rendering code** — pure, runs during render
@@ -55,7 +55,13 @@ Quick aside: why Strict Mode double-renders in dev — it's testing your purity 
 
 Most bugs come from putting logic in the wrong bucket.
 
-> **📊 Diagram:** A simple three-column layout or flowchart. Left column: "Render" (pure computation, returns JSX). Middle column: "Event handler" (user clicked/typed/submitted something). Right column: "Effect" (synchronize with the outside world). Under each column, 2–3 examples of logic that belongs there. This becomes a reference point for the rest of the talk — when you say "that's an event handler, not an Effect," the audience can picture which column you mean.
+> **📊 Diagram:** A simple three-column layout or flowchart. Left column: "Render" (pure computation, returns JSX). Middle column: "Event handler" (user clicked/typed/submitted something). Right column: "Effect" (synchronize with the outside world). Under each column, examples of logic that belongs there:
+>
+> - **Render:** filter/sort a list, compute a derived value (`fullName = first + ' ' + last`), format for display (`date.toLocaleDateString()`)
+> - **Event handler:** submit a form, delete an item, add to cart
+> - **Effect:** connect to a WebSocket, start/stop a polling timer, subscribe to browser resize
+>
+> This becomes a reference point for the rest of the talk — when you say "that's an event handler, not an Effect," the audience can picture which column you mean.
 
 ---
 
@@ -85,21 +91,13 @@ Effects think in start/stop cycles, not mount/unmount. Each render's Effect clea
 
 ### "You might not need an Effect"
 
-- **Deriving state?** Just compute it during render.
-- **Responding to a user action?** That's an event handler.
-- **Fetching data?** Don't hand-roll it — use a library that manages the Effect for you.
-
-### 🚩 Red flags from AI-generated code
-
-Quick-fire patterns to recognize:
-
-- `useEffect(() => { setFullName(first + ' ' + last) }, [first, last])` — that's not synchronization with an external system, it's derived state. Just compute it: `const fullName = first + ' ' + last`. No Effect, no extra state, fewer renders.
+- **Deriving state?** Just compute it during render. `useEffect(() => { setFullName(first + ' ' + last) }, [first, last])` — that's not synchronization with an external system, it's derived state. Just compute it: `const fullName = first + ' ' + last`. No Effect, no extra state, fewer renders.
 
 > **📊 Code example (before/after):** Side-by-side or Magic Move. Left: three `useState` calls + the `useEffect` that syncs them. Right: the derived `const` — highlight the lines that disappeared.
 
-- `useState(null)` + `useEffect(() => setValue(props.x), [])` — the initial value *is* the `useState` argument. Just write `useState(props.x)`. No Effect, no extra render, no flash of `null`.
+- **Initializing state from props?** `useState(null)` + `useEffect(() => setValue(props.x), [])` — the initial value *is* the `useState` argument. Just write `useState(props.x)`. No Effect, no extra render, no flash of `null`.
 
-- `// eslint-disable-next-line react-hooks/exhaustive-deps` — you now know why from the timer example. The linter was telling the truth about the data flow; the AI silenced it instead of fixing it.
+- **Responding to a user action?** That's an event handler.
 
 ### The fetch trap - from hand-rolled to production-ready
 
@@ -205,12 +203,6 @@ The most common `useEffect` in AI-generated code is a data fetch. Let's see what
 The AI agent's favourite hook and the source of redundant state. Principle: **if you can calculate it from existing state or props, don't store it.**
 
 > **📊 Code example (before/after):** A component that stores `items`, `selectedItems`, and `selectedItemCount` as three separate `useState` calls, with a `useEffect` that syncs `selectedItemCount` whenever `selectedItems` changes. Then the refactored version: `items` and `selectedItems` in state, `selectedItemCount` is just `selectedItems.length` — a const, no hook. This resonates with data engineers who think in terms of normalization: you're denormalizing your state and then paying the cost to keep it in sync.
-
-### State as a snapshot
-
-Setting state doesn't mutate the variable in *this* render. It schedules a re-render with a new value. This is genuinely counterintuitive — even experienced React developers get bitten by it.
-
-> **📊 Code snippet:** A click handler that calls `setCount(count + 1)` three times in a row. Ask the audience: what's `count` after this runs? Answer: `count + 1`, not `count + 3`. Then show the fix using the updater function: `setCount(prev => prev + 1)`.
 
 ### 🚩 Red flag from AI-generated code
 
@@ -398,18 +390,20 @@ A responsive dashboard that needs the window size — but debounced so it doesn'
 > }
 >
 > function useWindowSize() {
->   const [size, setSize] = useState({
->     width: window.innerWidth,
->     height: window.innerHeight,
->   });
+>   const [width, setWidth] = useState(window.innerWidth);
+>   const [height, setHeight] = useState(window.innerHeight);
 >   useEffect(() => {
 >     function handleResize() {
->       setSize({ width: window.innerWidth, height: window.innerHeight });
+>       setWidth(window.innerWidth);
+>       setHeight(window.innerHeight);
 >     }
 >     window.addEventListener('resize', handleResize);
 >     return () => window.removeEventListener('resize', handleResize);
 >   }, []);
->   return useDebounce(size, 150);
+>   return {
+>     width: useDebounce(width, 150),
+>     height: useDebounce(height, 150),
+>   };
 > }
 >
 > function Dashboard() {
@@ -418,11 +412,7 @@ A responsive dashboard that needs the window size — but debounced so it doesn'
 > }
 > ```
 >
-> Read it bottom to top: `Dashboard` calls `useWindowSize`, which calls `useDebounce`, which is just `useState` + `useEffect`. Hooks all the way down — no magic at any layer. The output of one feeds into the input of the next.
-
-### One hook per synchronization concern
-
-The two Effects above are deliberately kept separate (not merged into one) because they synchronize with different things. That's the rule: one hook per external system or concern. The call site makes the separation obvious.
+> Read it bottom to top: `Dashboard` calls `useWindowSize`, which calls `useDebounce`, which is just `useState` + `useEffect`. Hooks all the way down — no magic at any layer. The output of one feeds into the input of the next. Notice the two Effects are deliberately separate — they synchronize with different things (the window event vs. the debounce timer). One hook per concern keeps each piece testable and reusable.
 
 ---
 
@@ -489,12 +479,13 @@ Everything reconverges. By now the audience understands *why* each of these is a
 - [ ] Are there many `useState` calls managing a form that a form library should handle? (Section 4)
 - [ ] Is there a `<div onClick>` that should be a `<button>`? (Section 7)
 - [ ] Is there a custom modal with Effects for escape/focus/scroll-lock that should be a `<dialog>`? (Section 7)
+- [ ] Are there `any` types or `as` casts papering over broken data flow?
 
 ## 9. Resources to set your project up for success
 
 - `eslint-plugin-react-hooks` — enable the full `recommended` preset. The latest version includes React Compiler lints that catch many of the patterns discussed in this talk (setting state during render, mutating props, impure components). It's the automated version of the PR checklist above.
 - TODO recommend more eslint rules and agent rules.
-- React Compiler — add it to your projects. It's a single Babel plugin with zero runtime cost — if something violates the Rules of React, the compiler simply skips that component and moves on, so adoption is incremental and safe. You get free performance wins without changing any code, and you can remove the manual `useMemo`/`useCallback` calls it replaces. Practical step today: update `eslint-plugin-react-hooks` to the latest version — its new lints align with compiler expectations and will surface issues before you enable it.
+- React Compiler — add it to your projects. Automatic memoization with zero runtime cost; covered in detail in Section 5.
 - TanStack Query — use it for data fetching. It's a library that manages the Effect for you.
 
 ---
