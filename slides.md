@@ -1,20 +1,22 @@
 ---
 theme: default
 title: What Your AI Agent Doesn't Know About React
-info: React fundamentals for the AI-assisted era
+info: React fundamentals for the AI-augmented developer
 class: text-center
 drawings:
   persist: false
-transition: slide-left
+# transition: fade-out
 comark: true
-duration: 50min
+duration: 45min
+author: Joe Hughes
+layout: intro
 ---
 
 # What Your AI Agent Doesn't Know About React
 
-<p class="text-xl mt-8 opacity-80">React fundamentals for the AI-assisted era</p>
+React fundamentals for the AI-augmented developer
 
-<p class="text-lg mt-12 opacity-60">EQT Tech · Lunch & Learn</p>
+Joe Hughes
 
 <!--
 Welcome everyone. This talk is for anyone shipping React with AI agents — which at this point is most of us. Backend engineers, data engineers, PMs, designers. The code works. But it carries patterns that create subtle bugs, performance cliffs, or unmaintainable spaghetti.
