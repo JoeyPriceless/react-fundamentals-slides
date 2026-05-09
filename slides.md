@@ -8,29 +8,6 @@ drawings:
 transition: slide-left
 comark: true
 duration: 50min
-
-shiki:
-  theme: dark-plus
-
-mermaid:
-  theme: dark
-  themeVariables:
-    primaryColor: '#2d2d2d'
-    primaryBorderColor: '#bbb'
-    primaryTextColor: '#ffffff'
-    lineColor: '#bbb'
-    secondaryColor: '#252526'
-    tertiaryColor: '#1e1e1e'
-    nodeBorder: '#bbb'
-    mainBkg: '#2d2d2d'
-    clusterBkg: '#1e1e1e'
-    clusterBorder: '#bbb'
-    edgeLabelBackground: '#252526'
-    fontSize: '16px'
-
-fonts:
-  sans: Inter
-  mono: JetBrains Mono
 ---
 
 # What Your AI Agent Doesn't Know About React
