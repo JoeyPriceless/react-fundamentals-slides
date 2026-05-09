@@ -96,7 +96,7 @@ Not a class. Not an object with lifecycle methods. A function that React calls *
 
 </div>
 
-```mermaid {scale: 0.9}
+```mermaid {scale: 0.9, theme: 'neutral'}
 graph LR
     subgraph Backend["Backend mental model"]
         direction TB
@@ -141,7 +141,7 @@ function Counter() {
 
 <v-click>
 
-<div class="mt-6 p-4 rounded bg-[#252526] border border-[#555] font-mono text-base">
+<div class="mt-6 p-4 rounded bg-active border border-main font-mono text-base">
 > Rendering Counter<br>
 > Rendering Counter<br>
 > Rendering Counter<br>
@@ -160,18 +160,12 @@ Every single click: the entire function body runs again from the top. Every vari
 
 When a component's state changes, React re-renders that component **and all of its children**.
 
-```mermaid {scale: 0.85}
+```mermaid {scale: 0.85, theme: 'neutral'}
 graph TD
     App["App"] --> Sidebar["Sidebar ✓"]
     App --> Main["MainContent 🔄"]
     Main --> Header["Header 🔄"]
     Main --> ItemList["ItemList 🔄"]
-
-    style Main fill:#4a3500,stroke:#dcdcaa,stroke-width:3px
-    style Header fill:#3a2800,stroke:#dcdcaa,stroke-width:2px
-    style ItemList fill:#3a2800,stroke:#dcdcaa,stroke-width:2px
-    style Sidebar fill:#1a3a1a,stroke:#4ec9b0,stroke-width:2px
-    style App fill:#2d2d2d,stroke:#bbb,stroke-width:2px
 ```
 
 <p class="text-center mt-4 opacity-80">Not because children's props changed — because React doesn't know until it checks.</p>
@@ -186,29 +180,25 @@ State changed in MainContent. React re-renders everything below it. Sidebar is u
 
 React's update cycle has three steps:
 
-```mermaid {scale: 0.85}
+```mermaid {scale: 0.85, theme: 'neutral'}
 graph LR
     T["🎯 Trigger"] --> R["⚙️ Render"] --> C["✅ Commit"]
-
-    style T fill:#2d2d2d,stroke:#bbb,stroke-width:2px
-    style R fill:#1a3a1a,stroke:#4ec9b0,stroke-width:3px
-    style C fill:#2d2d2d,stroke:#bbb,stroke-width:2px
 ```
 
 <div class="grid grid-cols-3 gap-8 mt-8 text-center">
 
 <div>
-<p class="text-lg font-bold text-[#569cd6]">Trigger</p>
+<p class="text-lg font-bold text-primary">Trigger</p>
 <p class="opacity-80">State changed</p>
 </div>
 
 <div>
-<p class="text-lg font-bold text-[#4ec9b0]">Render</p>
+<p class="text-lg font-bold text-green-600">Render</p>
 <p class="opacity-80">Call component functions<br><strong>Pure computation, no DOM</strong></p>
 </div>
 
 <div>
-<p class="text-lg font-bold text-[#569cd6]">Commit</p>
+<p class="text-lg font-bold text-primary">Commit</p>
 <p class="opacity-80">Diff old vs. new JSX<br>Apply <strong>minimal</strong> DOM updates</p>
 </div>
 
@@ -239,7 +229,7 @@ Components must be **pure functions** of their inputs.
 
 <v-click>
 
-<div class="mt-8 p-4 rounded bg-[#252526] border-l-4 border-[#569cd6] text-lg">
+<div class="panel-note mt-8 text-lg">
 This is the assumption the React Compiler relies on.
 </div>
 
@@ -255,8 +245,8 @@ This is the "Rules of React" in one sentence. If your component is impure — re
 
 <div class="grid grid-cols-3 gap-6 mt-8">
 
-<div class="p-5 rounded bg-[#252526] border-2 border-[#569cd6]">
-<p class="text-xl font-bold text-[#569cd6] mb-3">Render</p>
+<div class="p-5 rounded bg-active border-2 border-primary">
+<p class="text-xl font-bold text-primary mb-3">Render</p>
 <p class="text-base opacity-80 mb-4">Pure computation → JSX</p>
 <div class="text-base">
 
@@ -267,8 +257,8 @@ This is the "Rules of React" in one sentence. If your component is impure — re
 </div>
 </div>
 
-<div class="p-5 rounded bg-[#252526] border-2 border-[#dcdcaa]">
-<p class="text-xl font-bold text-[#dcdcaa] mb-3">Event handler</p>
+<div class="p-5 rounded bg-active border-2 border-amber-600">
+<p class="text-xl font-bold text-amber-600 mb-3">Event handler</p>
 <p class="text-base opacity-80 mb-4">User did something</p>
 <div class="text-base">
 
@@ -279,8 +269,8 @@ This is the "Rules of React" in one sentence. If your component is impure — re
 </div>
 </div>
 
-<div class="p-5 rounded bg-[#252526] border-2 border-[#4ec9b0]">
-<p class="text-xl font-bold text-[#4ec9b0] mb-3">Effect</p>
+<div class="p-5 rounded bg-active border-2 border-green-600">
+<p class="text-xl font-bold text-green-600 mb-3">Effect</p>
 <p class="text-base opacity-80 mb-4">Sync with external world</p>
 <div class="text-base">
 
@@ -333,7 +323,7 @@ Synchronization with something **outside** React:
 
 <v-click>
 
-<div class="mt-8 p-5 rounded bg-[#252526] border-l-4 border-[#dcdcaa] text-xl">
+<div class="panel-note mt-8 text-xl">
 
 Most of the time the answer is:
 
@@ -410,7 +400,7 @@ The `react-hooks/exhaustive-deps` lint rule checks that every reactive value you
 
 <v-click>
 
-<div class="mt-8 p-5 rounded bg-[#252526] border-2 border-[#f44747]">
+<div class="panel-bad mt-8 p-5">
 
 ```tsx
 // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -435,7 +425,7 @@ This is one of the biggest red flags in AI-generated code. The linter is telling
 <div class="grid grid-cols-2 gap-6 mt-6">
 
 <div class="panel-bad">
-<p class="text-base font-bold text-[#f44747] mb-2">❌ What AI agents write</p>
+<p class="text-base font-bold text-red-500 mb-2">❌ What AI agents write</p>
 
 ```tsx
 const [first, setFirst] = useState('Jane')
@@ -450,7 +440,7 @@ useEffect(() => {
 </div>
 
 <div v-click class="panel-good">
-<p class="text-base font-bold text-[#4ec9b0] mb-2">✅ Just compute it</p>
+<p class="text-base font-bold text-green-600 mb-2">✅ Just compute it</p>
 
 ```tsx
 const [first, setFirst] = useState('Jane')
@@ -586,23 +576,23 @@ Beyond correctness, you get:
 
 <div class="grid grid-cols-2 gap-6 mt-8">
 
-<div class="p-4 rounded bg-[#252526]">
-<p class="font-bold text-[#569cd6] text-lg">Caching</p>
+<div class="p-4 rounded bg-active">
+<p class="font-bold text-primary text-lg">Caching</p>
 <p class="opacity-80">Navigate away and back — data is instant, no spinner</p>
 </div>
 
-<div class="p-4 rounded bg-[#252526]">
-<p class="font-bold text-[#569cd6] text-lg">Background revalidation</p>
+<div class="p-4 rounded bg-active">
+<p class="font-bold text-primary text-lg">Background revalidation</p>
 <p class="opacity-80">Show stale data immediately, refresh behind the scenes</p>
 </div>
 
-<div class="p-4 rounded bg-[#252526]">
-<p class="font-bold text-[#569cd6] text-lg">Request deduplication</p>
+<div class="p-4 rounded bg-active">
+<p class="font-bold text-primary text-lg">Request deduplication</p>
 <p class="opacity-80">10 components, same data → 1 fetch</p>
 </div>
 
-<div class="p-4 rounded bg-[#252526]">
-<p class="font-bold text-[#569cd6] text-lg">Built-in states</p>
+<div class="p-4 rounded bg-active">
+<p class="font-bold text-primary text-lg">Built-in states</p>
 <p class="opacity-80">Loading, error, success — no manual useState wiring</p>
 </div>
 
@@ -637,7 +627,7 @@ The AI agent's favourite hook and the source of so much redundant state.
 <div class="grid grid-cols-2 gap-6 mt-6">
 
 <div class="panel-bad">
-<p class="text-base font-bold text-[#f44747] mb-2">❌ Redundant state</p>
+<p class="text-base font-bold text-red-500 mb-2">❌ Redundant state</p>
 
 ```tsx
 const [items, setItems] = useState([])
@@ -653,7 +643,7 @@ useEffect(() => {
 </div>
 
 <div v-click class="panel-good">
-<p class="text-base font-bold text-[#4ec9b0] mb-2">✅ Derived value</p>
+<p class="text-base font-bold text-green-600 mb-2">✅ Derived value</p>
 
 ```tsx
 const [items, setItems] = useState([])
@@ -704,7 +694,7 @@ function RegistrationForm() {
 
 <v-click>
 
-<div class="mt-6 p-4 rounded bg-[#252526] border-l-4 border-[#dcdcaa] text-xl">
+<div class="panel-note mt-6 text-xl">
 Your AI agent wrote this. Use a form library instead — <strong>TanStack Form</strong>, <strong>React Hook Form</strong>, or even a simple <code>useReducer</code>.
 </div>
 
@@ -810,7 +800,7 @@ Step 1: linter says savePreference is missing. Step 2: AI wraps in useCallback �
 <div class="grid grid-cols-2 gap-6 mt-6">
 
 <div class="panel-bad">
-<p class="text-base font-bold text-[#f44747] mb-2">❌ Premature memoization</p>
+<p class="text-base font-bold text-red-500 mb-2">❌ Premature memoization</p>
 
 ```tsx
 const filteredItems = useMemo(() => {
@@ -824,7 +814,7 @@ const filteredItems = useMemo(() => {
 </div>
 
 <div v-click class="panel-good">
-<p class="text-base font-bold text-[#4ec9b0] mb-2">✅ Just compute it</p>
+<p class="text-base font-bold text-green-600 mb-2">✅ Just compute it</p>
 
 ```tsx
 const filteredItems = items.filter(item =>
@@ -922,7 +912,7 @@ Here's the contrast. calculatePrimes is actually expensive — maybe 50ms or mor
 
 <v-click>
 
-<div class="mt-8 p-4 rounded bg-[#252526] border-l-4 border-[#4ec9b0] text-xl">
+<div class="panel-good mt-8 text-xl">
 Practical step: update <code>eslint-plugin-react-hooks</code> to the latest version — its new lints align with compiler expectations.
 </div>
 
@@ -948,7 +938,7 @@ If the last few sections were about what NOT to do, this one is about the positi
 
 # The composability ladder
 
-```mermaid {scale: 0.85}
+```mermaid {scale: 0.85, theme: 'neutral'}
 graph LR
     E["Elements<br/><small>input, button, form</small>"] -->|"compose into"| C["Components<br/><small>SearchBar, ResultsList</small>"]
     C -->|"compose into"| U["UI<br/><small>Dashboard, App</small>"]
@@ -1075,7 +1065,7 @@ layout: two-cols-header
 ::left::
 
 <div class="panel-bad">
-<p class="text-base font-bold text-[#f44747] mb-2">❌ What AI agents write</p>
+<p class="text-base font-bold text-red-500 mb-2">❌ What AI agents write</p>
 
 ```tsx
 <div
@@ -1101,7 +1091,7 @@ layout: two-cols-header
 ::right::
 
 <div v-click class="panel-good ml-4">
-<p class="text-base font-bold text-[#4ec9b0] mb-2">✅ What you should write</p>
+<p class="text-base font-bold text-green-600 mb-2">✅ What you should write</p>
 
 ```tsx
 <button
@@ -1210,9 +1200,9 @@ Walk through what vanished: Escape key handling — built into dialog. Focus tra
 
 </div>
 
-<div v-click class="p-5 rounded bg-[#252526] border-l-4 border-[#4ec9b0]">
+<div v-click class="panel-good p-5">
 
-<p class="text-xl font-bold text-[#4ec9b0] mb-4">Three Effects deleted.</p>
+<p class="text-xl font-bold text-green-600 mb-4">Three Effects deleted.</p>
 
 The one remaining Effect synchronizes React state with the imperative `showModal()`/`close()` API — **exactly** what Effects are for.
 
