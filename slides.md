@@ -1,8 +1,8 @@
 ---
 theme: default
-title: What Your AI Agent Doesn't Know About React
+title: What Your Agent Doesn't Know About React
 info: React fundamentals for the AI-augmented developer
-class: text-center
+# class: text-center
 drawings:
   persist: false
 # transition: fade-out
@@ -10,13 +10,15 @@ comark: true
 duration: 45min
 author: Joe Hughes
 layout: intro
+mermaid:
+  theme: dark
 ---
 
-# What Your AI Agent Doesn't Know About React
+# What Your Agent Doesn't Know About React
 
-React fundamentals for the AI-augmented developer
+#### React fundamentals for the AI-augmented developer
 
-Joe Hughes
+**Joe Hughes**
 
 <!--
 Welcome everyone. This talk is for anyone shipping React with AI agents — which at this point is most of us. Backend engineers, data engineers, PMs, designers. The code works. But it carries patterns that create subtle bugs, performance cliffs, or unmaintainable spaghetti.
@@ -51,12 +53,12 @@ This is happening at EQT Tech right now. People are building real things with AI
 -->
 
 ---
+layout: default
+---
 
 # The thesis
 
-<div class="text-2xl mt-12 leading-relaxed max-w-4xl">
-
-React has ~10 years of publicly available code, blog posts, and Stack Overflow answers.
+React has over a decade of publicly available code, blog posts, and Stack Overflow answers.
 
 <v-click>
 
@@ -69,8 +71,6 @@ React has ~10 years of publicly available code, blog posts, and Stack Overflow a
 LLMs are trained on that corpus. When your AI agent uses outdated patterns, it's not hallucinating — it's faithfully reproducing advice that was fine in 2019 and is now understood to be wrong.
 
 </v-click>
-
-</div>
 
 <!--
 This is the key insight. The AI isn't making things up. It's giving you a weighted average of everything ever written about React — including the bad stuff. This talk gives you the mental model to spot that.
@@ -92,46 +92,46 @@ This is the foundation. Every single issue we'll discuss today is a consequence 
 
 # Your component is a function
 
-<div class="text-xl mt-4 mb-8">
-
 Not a class. Not an object with lifecycle methods. A function that React calls **repeatedly**.
 
-</div>
+<br>
 
-```mermaid {scale: 0.9, theme: 'neutral'}
+#### Procedural mental model
+
+```mermaid
 graph LR
-    subgraph Backend["Backend mental model"]
-        direction TB
-        A[Request] --> B["function()"] --> C[Response]
-    end
-    subgraph React["React mental model"]
-        direction TB
-        D[Props / State] --> E["Component()"] --> F[JSX]
-        F --> G[User interaction]
-        G --> H[State change]
-        H --> D
-    end
+    A["Your code"] -->|"calls once"| B["function(input)"]
+    B -->|"returns once"| A
 ```
 
-<v-click>
+<br>
 
-<p class="text-center text-lg mt-4 opacity-80">You don't call your component — React does, repeatedly.</p>
+#### React mental model
 
-</v-click>
+```mermaid
+graph LR
+    A["React"] -->|"calls"| B["Component(props, state)"]
+    B --> C["JSX (HTML)"]
+    C --> D[User interaction]
+    D --> E["Inputs change"]
+    E --> A
+```
 
 <!--
 Left: what you're used to. A request comes in, a function runs, a response goes out. Done. Right: React. The function runs, produces UI, the user interacts, state changes, the function runs again. And again. And again. You don't control when.
 -->
 
 ---
+clicks: 4
+---
 
 # Seeing it in action
 
 ```tsx
 function Counter() {
-  console.log('Rendering Counter')
-
   const [count, setCount] = useState(0)
+
+  console.log('Rendering Counter', count)
 
   return (
     <button onClick={() => setCount(count + 1)}>
@@ -141,70 +141,156 @@ function Counter() {
 }
 ```
 
-<v-click>
+<div class="mt-6 flex gap-6 items-start">
 
-<div class="mt-6 p-4 rounded bg-active border border-main font-mono text-base">
-> Rendering Counter<br>
-> Rendering Counter<br>
-> Rendering Counter<br>
-> Rendering Counter
+<div class="flex flex-col items-center gap-3">
+  <div class="text-sm opacity-60 font-bold">Button</div>
+  <div class="relative h-10 w-30">
+    <button class="absolute w-full px-4 py-2 rounded border border-main bg-active font-mono text-base cursor-default" v-click.hide="1">Count: 0</button>
+    <button class="absolute w-full px-4 py-2 rounded border border-main bg-active font-mono text-base cursor-default" v-click="[1, 2]">Count: 1</button>
+    <button class="absolute w-full px-4 py-2 rounded border border-main bg-active font-mono text-base cursor-default" v-click="[2, 3]">Count: 2</button>
+    <button class="absolute w-full px-4 py-2 rounded border border-main bg-active font-mono text-base cursor-default" v-click="3">Count: 3</button>
+  </div>
 </div>
+
+<div class="p-4 rounded bg-active border border-main font-mono text-base flex-1">
+  <div class="text-xs opacity-50 mb-2">console</div>
+  <div>> Rendering Counter 0</div>
+  <div v-click="1">> Rendering Counter 1</div>
+  <div v-click="2">> Rendering Counter 2</div>
+  <div v-click="3">> Rendering Counter 3</div>
+</div>
+
+</div>
+
+<v-click at="4">
+
+<p class="mt-6 text-xl"><strong>Takeaway:</strong> every statement in the function is executed on each render.</p>
 
 </v-click>
 
 <!--
 Every single click: the entire function body runs again from the top. Every variable declaration, every object literal, every function definition — recreated. This is the fundamental thing that surprises people from other paradigms.
+
+[click] Click once — Count becomes 1, a new log line appears.
+
+[click] Again — same function, runs again from the top.
+
+[click] One more. Three clicks, three re-renders, three fresh function executions.
 -->
 
+---
+layout: two-cols-header
 ---
 
 # The re-rendering cascade
 
-When a component's state changes, React re-renders that component **and all of its children**.
+::left::
 
-```mermaid {scale: 0.85, theme: 'neutral'}
+A component re-renders when:
+
+- Its **own state** changes
+- Its **parent** re-renders
+- A **context** it consumes changes *(not covering this today)*
+
+::right::
+
+<div class="relative ml-4" style="height: 280px">
+
+<div v-click="[1,2]" class="absolute inset-0">
+
+```mermaid {scale: 1}
 graph TD
-    App["App"] --> Sidebar["Sidebar ✓"]
-    App --> Main["MainContent 🔄"]
-    Main --> Header["Header 🔄"]
-    Main --> ItemList["ItemList 🔄"]
+    App --> Sidebar
+    App --> Main["MainContent"]
+    Main --> Header
+    Main --> ItemList
 ```
 
-<p class="text-center mt-4 opacity-80">Not because children's props changed — because React doesn't know until it checks.</p>
+</div>
+
+<div v-click="[2,3]" class="absolute inset-0">
+
+```mermaid {scale: 1}
+graph TD
+    App --> Sidebar
+    App --> Main["MainContent"]
+    Main --> Header
+    Main --> ItemList
+    classDef active fill:#f59e0b,stroke:#d97706,color:#000
+    class Main active
+```
+
+</div>
+
+<div v-click="3" class="absolute inset-0">
+
+```mermaid {scale: 1}
+graph TD
+    App --> Sidebar
+    App --> Main["MainContent"]
+    Main --> Header
+    Main --> ItemList
+    classDef active fill:#f59e0b,stroke:#d97706,color:#000
+    classDef dim fill:#166534,stroke:#16a34a,color:#bbf7d0
+    class Main,Header,ItemList active
+    class Sidebar dim
+```
+
+</div>
+
+</div>
 
 <!--
 State changed in MainContent. React re-renders everything below it. Sidebar is unaffected — different branch. This is the reconciliation model. React can't know if children's props changed without actually running the functions.
 -->
 
 ---
+layout: center
+---
 
-# Rendering is cheap
+# **Doesn't the re-rendering <br> cascade kill performance?**
+
+<!--
+Let them sit with this for a second. This is exactly what they're thinking. Then flip to the next slide.
+-->
+
+---
+
+# Rendering is cheap, committing is expensive
 
 React's update cycle has three steps:
 
-```mermaid {scale: 0.85, theme: 'neutral'}
-graph LR
-    T["🎯 Trigger"] --> R["⚙️ Render"] --> C["✅ Commit"]
-```
+<div class="flex items-stretch justify-center gap-0 mt-10 mb-12">
 
-<div class="grid grid-cols-3 gap-8 mt-8 text-center">
-
-<div>
-<p class="text-lg font-bold text-primary">Trigger</p>
-<p class="opacity-80">State changed</p>
+<div class="px-4 py-8 border-2 border-main rounded-lg text-center flex-1">
+<p class="text-xl font-bold text-primary">Trigger</p>
+<p class="opacity-70 mt-2 text-base">Own state changed<br>or parent re-rendered</p>
 </div>
 
-<div>
-<p class="text-lg font-bold text-green-600">Render</p>
-<p class="opacity-80">Call component functions<br><strong>Pure computation, no DOM</strong></p>
+<div class="flex items-center px-4 text-3xl opacity-40">→</div>
+
+<div class="px-4 py-8 border-2 rounded-lg text-center flex-1 transition-all duration-300" :class="$clicks >= 1 ? 'border-green-500 bg-green-500/10' : 'border-main'">
+<p class="text-xl font-bold transition-colors duration-300" :class="$clicks >= 1 ? 'text-green-400' : 'text-primary'">Render</p>
+<p class="opacity-70 mt-2 text-base">Call component functions<br><strong>Pure computation, no DOM</strong></p>
 </div>
 
-<div>
-<p class="text-lg font-bold text-primary">Commit</p>
-<p class="opacity-80">Diff old vs. new JSX<br>Apply <strong>minimal</strong> DOM updates</p>
+<div class="flex items-center px-4 text-3xl opacity-40">→</div>
+
+<div class="px-4 py-8 border-2 rounded-lg text-center flex-1 transition-all duration-300" :class="$clicks >= 2 ? 'border-red-500 bg-red-500/10' : 'border-main'">
+<p class="text-xl font-bold transition-colors duration-300" :class="$clicks >= 2 ? 'text-red-400' : 'text-primary'">Commit</p>
+<p class="opacity-70 mt-2 text-base">Diff old vs. new JSX<br>Apply <strong>minimal</strong> DOM updates</p>
 </div>
 
 </div>
+
+<v-click at="1" as="div">
+<p class="text-xl text-green-400">Rendering calls your component functions and builds a tree of JavaScript objects describing the UI. This step never writes to the browser's DOM.</p>
+</v-click>
+
+<v-click at="2" as="div" class="mt-4">
+<p class="text-xl text-red-400">Committing diffs that tree against the previous one and applies the minimal set of real DOM mutations. Layout recalculation and repaint happen here, which is where the cost lives.</p>
+</v-click>
 
 <!--
 "Rendering" is just calling functions and comparing output — it doesn't touch the browser. The commit step applies the minimal necessary DOM changes. This is why the cascade isn't as scary as it sounds: React might re-render ten components but only update two DOM nodes.
@@ -212,49 +298,45 @@ graph LR
 
 ---
 
-# Purity is the contract
+<!-- TODO clarify this slide a bit -->
+
+# React will call your component whenever it needs to
 
 <div class="text-xl mt-8 leading-relaxed max-w-4xl">
 
-Components must be **pure functions** of their inputs.
+<div class="panel-note">
+
+A **side effect** is any read from or write to something that existed before your function was called. Those don't belong in the render path.
+
+</div>
 
 <v-clicks>
 
-- Same props + same state → same JSX
-- Side effects don't belong in the render path
-- Creating and mutating **local** variables during render is fine
-- Purity means: don't touch anything that existed before your function was called
+- Same props + same state → same JSX, every time — this is what **pure** means
+- Side effects during render break the model — React may call your component twice on purpose
 
 </v-clicks>
 
 </div>
 
-<v-click>
-
-<div class="panel-note mt-8 text-lg">
-This is the assumption the React Compiler relies on.
-</div>
-
-</v-click>
-
 <!--
-This is the "Rules of React" in one sentence. If your component is impure — reading from or writing to things outside its scope during render — the whole model breaks down. The React Compiler can't optimize it. Effects won't behave predictably.
+This is why the cascade from the previous slide is safe: React calling your component ten times is fine if each call is a pure computation. The moment you read from or write to something external during render, you can no longer trust the output — and React can't either.
 -->
 
 ---
 
 # Three buckets of logic
 
-<div class="grid grid-cols-3 gap-6 mt-8">
+<div class="grid grid-cols-3 gap-6 mt-8 mb-12">
 
 <div class="p-5 rounded bg-active border-2 border-primary">
 <p class="text-xl font-bold text-primary mb-3">Render</p>
 <p class="text-base opacity-80 mb-4">Pure computation → JSX</p>
 <div class="text-base">
 
-- Filter/sort a list
-- `fullName = first + ' ' + last`
-- `date.toLocaleDateString()`
+- Filter/sort an array of items
+- Concatenate `firstName` + `lastName` into `fullName`
+- Format a number as currency
 
 </div>
 </div>
@@ -273,12 +355,12 @@ This is the "Rules of React" in one sentence. If your component is impure — re
 
 <div class="p-5 rounded bg-active border-2 border-green-600">
 <p class="text-xl font-bold text-green-600 mb-3">Effect</p>
-<p class="text-base opacity-80 mb-4">Sync with external world</p>
+<p class="text-base opacity-80 mb-4">Sync with an external system</p>
 <div class="text-base">
 
-- WebSocket connection
-- Polling timer
-- Browser resize listener
+- Setup a WebSocket connection
+- Start a polling timer
+- Subscribe to browser resize events
 
 </div>
 </div>
@@ -287,7 +369,7 @@ This is the "Rules of React" in one sentence. If your component is impure — re
 
 <v-click>
 
-<p class="text-center text-xl mt-8"><strong>Most bugs come from putting logic in the wrong bucket.</strong></p>
+<p class="text-2xl"><strong>Most bugs come from putting logic in the wrong bucket.</strong></p>
 
 </v-click>
 
@@ -315,7 +397,7 @@ Synchronization with something **outside** React:
 
 <v-clicks>
 
-- Browser APIs, timers, WebSocket, third-party widgets
+- Browser APIs, timers, fetching data
 - It's an **escape hatch**, not the main event
 - If your first instinct is `useEffect`, pause
 
@@ -338,7 +420,7 @@ Most of the time the answer is:
 </v-click>
 
 <!--
-Effects are for synchronizing React with something outside its world. Not for "doing stuff when the component loads." That's the lifecycle mental model from class components — it's outdated.
+Effects are for synchronizing React with something outside its world. Not for "doing stuff when the component loads." That's the lifecycle mental model from class components — it's outdated. The rest of this section teaches you how Effects work so you can recognize when they're actually needed — and more importantly, when they're not.
 -->
 
 ---
@@ -346,6 +428,8 @@ layout: two-cols-header
 ---
 
 # Dependency arrays and cleanup
+
+<!-- TODO explain reactive values and dependency arrays. Highlight the relevant lines -->
 
 ::left::
 
@@ -367,6 +451,9 @@ function Dashboard({ refreshInterval }) {
 ```
 
 ::right::
+
+<!-- TODO do this part as an actual timeline -->
+
 
 <v-clicks>
 
@@ -400,17 +487,58 @@ The `react-hooks/exhaustive-deps` lint rule checks that every reactive value you
 
 </div>
 
-<v-click>
+<div class="-mx-12 grid grid-cols-2 gap-6 mt-6">
 
-<div class="panel-bad mt-8 p-5">
+<div class="panel-good">
+<p class="text-base font-bold text-green-600 mb-2">✅ Correct</p>
 
 ```tsx
-// eslint-disable-next-line react-hooks/exhaustive-deps
+function Dashboard({ refreshInterval }) {
+  const [data, setData] = useState(null)
+
+  useEffect(() => {
+    const id = setInterval(async () => {
+      const res = await fetch('/api/data')
+      setData(await res.json())
+    }, refreshInterval)
+
+    return () => clearInterval(id)
+  }, [refreshInterval])
+
+  return <Chart data={data} />
+}
 ```
 
-<p class="mt-4 text-xl">When you see this in AI-generated code, it <strong>almost always</strong> means the data flow is broken and the warning was silenced instead of fixed.</p>
+</div>
+
+<div v-click class="panel-bad">
+<p class="text-base font-bold text-red-500 mb-2">❌ Incorrect</p>
+
+```tsx
+function Dashboard({ refreshInterval }) {
+  const [data, setData] = useState(null)
+
+  useEffect(() => {
+    const id = setInterval(async () => {
+      const res = await fetch('/api/data')
+      setData(await res.json())
+    }, refreshInterval)
+
+    return () => clearInterval(id)
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  return <Chart data={data} />
+}
+```
 
 </div>
+
+</div>
+
+<v-click>
+
+<p class="text-xl mt-6">When you see this in AI-generated code, it <strong>almost always</strong> means the data flow is broken and the warning was silenced instead of fixed.</p>
 
 </v-click>
 
@@ -460,6 +588,10 @@ const fullName = first + ' ' + last
 <p class="text-xl mt-6">No Effect. No extra state. No unnecessary re-render.</p>
 
 </v-click>
+
+<!-- TODO add Initializing state from props? -->
+
+<!-- TODO add Responding to a user action? -->
 
 <!--
 This is the most common unnecessary Effect. If a value can be derived from existing state or props, just compute it. It runs during render — which is fine, that's what render is for. The Effect version causes an extra render cycle: render with stale fullName, then Effect fires, sets state, triggers another render.
@@ -902,10 +1034,10 @@ Here's the contrast. calculatePrimes is actually expensive — maybe 50ms or mor
 
 <v-clicks>
 
-- A **build-time Babel plugin** that automatically inserts `useMemo` and `useCallback` for you
+- A **build-time Babel plugin** that automatically inserts `useMemo` and `useCallback` for you (among many other optimizations)
 - You write plain code — the compiler figures out what's safe to cache
+- If a component isn't pure (and thus unsafe to memoize), the compiler skips it — adoption is incremental and safe
 - Production-ready as of **React 19**, used at Meta
-- If something violates the Rules of React, the compiler skips it — adoption is incremental and safe
 - **Recommendation**: add it to your projects today
 
 </v-clicks>
@@ -940,7 +1072,7 @@ If the last few sections were about what NOT to do, this one is about the positi
 
 # The composability ladder
 
-```mermaid {scale: 0.85, theme: 'neutral'}
+```mermaid
 graph LR
     E["Elements<br/><small>input, button, form</small>"] -->|"compose into"| C["Components<br/><small>SearchBar, ResultsList</small>"]
     C -->|"compose into"| U["UI<br/><small>Dashboard, App</small>"]

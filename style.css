@@ -1,0 +1,7 @@
+/* Prevent the default theme from styling the first paragraph after a heading as a muted subtitle */
+.slidev-layout h1 + p {
+  opacity: 1;
+  font-size: inherit;
+  color: inherit;
+  margin-top: 1.5rem;
+}
