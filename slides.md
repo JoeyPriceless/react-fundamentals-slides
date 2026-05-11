@@ -642,6 +642,7 @@ This is the most common unnecessary Effect. If a value can be derived from exist
 
 <div class="panel-note mt-8 text-xl">
 <i>"useEffect is a React Hook that lets you synchronize a component with an external system"</i>
+</div>
 
 <v-click>
 
@@ -657,7 +658,6 @@ Examples of external systems:
 - DOM APIs (focus, measurements, scroll position, etc.)
 - Third-party widgets (Google Maps, YouTube, etc.)
 </v-click>
-</div>
 
 <v-click>
 
@@ -816,7 +816,8 @@ This isn't just cleaner code — it's a better user experience. Caching alone is
 layout: section
 ---
 
-# You might not need useMemo and useCallback
+# You might not need
+# useMemo & useCallback
 
 <!--
 The AI's other favourite hooks. Used reflexively, justified never.
@@ -824,33 +825,166 @@ The AI's other favourite hooks. Used reflexively, justified never.
 
 ---
 
-# What memoization means
+# What is memoization?
 
-<div class="text-2xl mt-12 leading-relaxed max-w-4xl">
+<v-click>
 
-**Caching the result of a function so you can skip re-running it when the inputs haven't changed.**
+<div class="panel-note">
+<div class="text-2xl leading-relaxed max-w-4xl">
+Caching the result of a computation and only recomputing it when the inputs have changed.
+</div>
+</div>
+
+</v-click>
+
+<v-click>
+
+That's all `useMemo` and `useCallback` do.
+
+React keeps track of the inputs (specified in the dependency array) and returns the cached output if the inputs haven't changed.
+
+```tsx
+function ProductList({ items, id, onSelect }) {
+  const sorted = useMemo(() => items.sort(compareFn), [items]);        // useMemo memoizes values, arrays, objects.
+  const handleClick = useCallback(() => onSelect(id), [id, onSelect]); // useCallback memoizes functions definitions.
+  // ...
+}
+```
+
+</v-click>
+
+<v-clicks>
+
+Why don't we simply cache everything?
+
+**There's not free lunch**. React has to keep track of your old values and compare the dependencies on every render.
+
+This uses more memory and often takes longer than the computation itself.
+
+</v-clicks>
+
+
+<!--
+One sentence definition. The key insight is that memoization has a cost. Storing values, comparing dependencies. If the thing you're caching is cheaper than the caching overhead, you're making things worse.
+-->
+
+
+---
+
+# The premature useMemo
+
+<div class="grid grid-cols-2 gap-6 mt-6">
+
+<div class="panel-bad">
+<p class="text-base font-bold text-red-500 mb-2">❌ Premature memoization</p>
+
+```tsx
+const filteredItems = useMemo(() => {
+  return items.filter(item =>
+    item.name.includes(searchTerm)
+  )
+}, [items, searchTerm])
+```
+
+</div>
+
+<div v-click class="panel-good">
+<p class="text-base font-bold text-green-600 mb-2">✅ Just compute it</p>
+
+```tsx
+const filteredItems = items.filter(item =>
+  item.name.includes(searchTerm)
+)
+```
+
+</div>
 
 </div>
 
 <v-click>
 
-<div class="text-xl mt-8 leading-relaxed max-w-4xl opacity-80">
+<div class="mt-8 text-xl">
 
-That's all `useMemo` and `useCallback` do. React remembers the previous inputs and output, and returns the cached value if inputs are the same.
+Filtering 1,000 items might take **< 0.1ms**. The `useMemo` overhead (tracking deps, comparing values, maintaining cache) can exceed the cost of just recomputing.
 
-**It's not free** — React still stores the old value and compares dependencies on every render.
+Agents often wrap every `.filter()` and `.map()` in `useMemo` because iterating sounds expensive. It's often not.
 
 </div>
 
 </v-click>
 
 <!--
-One sentence definition. The key insight is that memoization has a cost. Storing values, comparing dependencies. If the thing you're caching is cheaper than the caching overhead, you're making things worse.
+Agents wrap every .filter() and .map() in useMemo because iterating sounds expensive. It's not. Measure before memoizing. The useMemo overhead itself — storing the old array, comparing dependencies every render — can actually cost more than the filter.
+-->
+
+---
+
+# When useMemo earns its keep
+
+<div class="grid grid-cols-2 gap-6 mt-6">
+
+<div class="panel-bad">
+<p class="text-base font-bold text-red-500 mb-2">❌ Genuinely expensive - blocks re-rendering</p>
+
+```tsx
+function RenderPrimes({ iterations, multiplier }) {
+  const primes = calculatePrimes(
+    iterations, multiplier
+  )
+  return <div>Primes! {primes}</div>
+}
+```
+
+</div>
+
+<div v-click class="panel-good">
+<p class="text-base font-bold text-green-600 mb-2">✅ Earns its memoization</p>
+
+```tsx
+function RenderPrimes({ iterations, multiplier }) {
+  const primes = useMemo(
+    () => calculatePrimes(iterations, multiplier),
+    [iterations, multiplier],
+  )
+  return <div>Primes! {primes}</div>
+}
+```
+
+</div>
+
+</div>
+
+<v-click>
+
+<div class="mt-6 text-xl">
+
+The function is **genuinely expensive** and you can't make it faster — you can only skip it when inputs haven't changed.
+
+</div>
+
+</v-click>
+
+<v-click>
+
+<div class="panel-note mt-4 text-lg">
+<p class="font-medium mb-2">Rule of thumb: measure the performance gain from adding the memo.</p>
+
+- Profile the performance first, ideally in a production build, then add `useMemo` and profile again.
+
+- If the performance gain is measureable, keep it. Can't be bothered to do this? Don't add the memo.
+</div>
+
+</v-click>
+
+<!--
+Here's the contrast. calculatePrimes is actually expensive. You can't optimize the algorithm further. The only option is to avoid re-running it when the inputs haven't changed. That's when useMemo earns its keep.
 -->
 
 ---
 
 # useCallback as a band-aid
+
+<!-- TODO: replace this with an positive examples of when we need referntial integrity -->
 
 ````md magic-move {lines: true}
 ```tsx
@@ -899,105 +1033,6 @@ function Settings({ userId, theme }) {
 
 <!--
 Step 1: linter says savePreference is missing. Step 2: AI wraps in useCallback — now you have two dependency arrays to maintain, and a hidden coupling where userId changes trigger the effect too. Step 3: just put the code in the effect. One effect, explicit deps, no useCallback. The userId dependency is now visible and intentional.
--->
-
----
-
-# The unnecessary useMemo
-
-<div class="grid grid-cols-2 gap-6 mt-6">
-
-<div class="panel-bad">
-<p class="text-base font-bold text-red-500 mb-2">❌ Premature memoization</p>
-
-```tsx
-const filteredItems = useMemo(() => {
-  return items.filter(item =>
-    item.name.toLowerCase()
-      .includes(searchTerm.toLowerCase())
-  )
-}, [items, searchTerm])
-```
-
-</div>
-
-<div v-click class="panel-good">
-<p class="text-base font-bold text-green-600 mb-2">✅ Just compute it</p>
-
-```tsx
-const filteredItems = items.filter(item =>
-  item.name.toLowerCase()
-    .includes(searchTerm.toLowerCase())
-)
-```
-
-</div>
-
-</div>
-
-<v-click>
-
-<div class="mt-8 text-xl">
-
-Filtering 1,000 items takes **< 0.1ms**. The `useMemo` overhead (tracking deps, comparing values, maintaining cache) can exceed the cost of just recomputing.
-
-</div>
-
-</v-click>
-
-<!--
-Agents wrap every .filter() and .map() in useMemo because iterating sounds expensive. It's not. Measure before memoizing. The useMemo overhead itself — storing the old array, comparing dependencies every render — can actually cost more than the filter.
--->
-
----
-
-# When useMemo earns its keep
-
-<div class="grid grid-cols-2 gap-6 mt-6">
-
-<div>
-
-```tsx
-function RenderPrimes({ iterations, multiplier }) {
-  const primes = calculatePrimes(
-    iterations, multiplier
-  )
-  return <div>Primes! {primes}</div>
-}
-```
-
-</div>
-
-<div v-click>
-
-```tsx
-function RenderPrimes({ iterations, multiplier }) {
-  const primes = useMemo(
-    () => calculatePrimes(iterations, multiplier),
-    [iterations, multiplier],
-  )
-  return <div>Primes! {primes}</div>
-}
-```
-
-</div>
-
-</div>
-
-<v-click>
-
-<div class="mt-8 text-xl">
-
-The function is **genuinely expensive** and you can't make it faster — you can only skip it when inputs haven't changed.
-
-**That's** the one job `useMemo` is for.
-
-</div>
-
-</v-click>
-
-<!--
-Here's the contrast. calculatePrimes is actually expensive — maybe 50ms or more. You can't optimize the algorithm further. The only option is to avoid re-running it when the inputs haven't changed. That's when useMemo earns its keep.
 -->
 
 ---
