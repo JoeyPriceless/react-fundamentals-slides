@@ -21,7 +21,7 @@ mermaid:
 **Joe Hughes**
 
 <!--
-Welcome everyone. This talk is for anyone shipping React with AI agents — which at this point is most of us. Backend engineers, data engineers, PMs, designers. The code works. But it carries patterns that create subtle bugs, performance cliffs, or unmaintainable spaghetti.
+Welcome everyone. This talk is for anyone shipping React with agents — which at this point is most of us. Backend engineers, data engineers, PMs, designers. The code works. But it carries patterns that create subtle bugs, performance cliffs, or unmaintainable spaghetti.
 -->
 
 ---
@@ -40,7 +40,7 @@ Set the stage: this isn't about AI being bad. It's about understanding what the 
 
 <v-clicks>
 
-- Backend engineers, data engineers, PMs, and designers are **shipping React via AI agents** — and it works
+- Backend engineers, data engineers, PMs, and designers are **shipping React via agents** — and it works
 
 - But the code carries patterns that look right and create **subtle bugs**, performance cliffs, or unmaintainable spaghetti
 
@@ -68,7 +68,7 @@ React has over a decade of publicly available code, blog posts, and Stack Overfl
 
 <v-click>
 
-LLMs are trained on that corpus. When your AI agent uses outdated patterns, it's not hallucinating — it's faithfully reproducing advice that was fine in 2019 and is now understood to be wrong.
+LLMs are trained on that corpus. When your agent uses outdated patterns, it's not hallucinating — it's faithfully reproducing advice that was fine in 2019 and is now understood to be wrong.
 
 </v-click>
 
@@ -578,7 +578,7 @@ layout: section
 <div class="grid grid-cols-2 gap-6 mt-6">
 
 <div class="panel-bad">
-<p class="text-base font-bold text-red-500 mb-2">❌ What AI agents write</p>
+<p class="text-base font-bold text-red-500 mb-2">❌ What agents write</p>
 
 ```tsx
 const [first, setFirst] = useState('Jane')
@@ -630,7 +630,7 @@ What it takes to get data fetching right in a `useEffect`:
 
 ````md magic-move {lines: true}
 ```tsx
-// Layer 1: What AI agents write
+// Layer 1: What agents write
 function SearchResults({ query }) {
   const [results, setResults] = useState(null)
 
@@ -903,7 +903,7 @@ Filtering 1,000 items takes **< 0.1ms**. The `useMemo` overhead (tracking deps, 
 </v-click>
 
 <!--
-AI agents wrap every .filter() and .map() in useMemo because iterating sounds expensive. It's not. Measure before memoizing. The useMemo overhead itself — storing the old array, comparing dependencies every render — can actually cost more than the filter.
+Agents wrap every .filter() and .map() in useMemo because iterating sounds expensive. It's not. Measure before memoizing. The useMemo overhead itself — storing the old array, comparing dependencies every render — can actually cost more than the filter.
 -->
 
 ---
@@ -1130,7 +1130,7 @@ layout: two-cols-header
 ::left::
 
 <div class="panel-bad">
-<p class="text-base font-bold text-red-500 mb-2">❌ What AI agents write</p>
+<p class="text-base font-bold text-red-500 mb-2">❌ What agents write</p>
 
 ```tsx
 <div
@@ -1189,7 +1189,7 @@ The single most common accessibility failure in AI-generated code. A div with on
 
 ````md magic-move {lines: true}
 ```tsx
-// What AI agents write: ~35 lines of hooks
+// What agents write: ~35 lines of hooks
 function Modal({ open, onClose, children }) {
   const ref = useRef(null)
 

@@ -1,7 +1,7 @@
-# What Your AI Agent Doesn't Know About React
+# What Your agent Doesn't Know About React
 
 **Format:** Lunch & Learn, 50 minutes
-**Audience:** Backend/data engineers and PMs/designers writing React via AI agents (primary). Fullstack engineers who haven't revisited fundamentals (secondary).
+**Audience:** Backend/data engineers and PMs/designers writing React via agents (primary). Fullstack engineers who haven't revisited fundamentals (secondary).
 
 **Slidev resources:** https://sli.dev/llms.txt
 
@@ -9,9 +9,9 @@
 
 ## 1. Why this talk? (2 min)
 
-- The new reality at EQT tech: backend engineers, data engineers, PMs, and designers are shipping React via AI agents — and it works. But the code carries patterns that look right and create subtle bugs, performance cliffs, or unmaintainable spaghetti.
+- The new reality at EQT tech: backend engineers, data engineers, PMs, and designers are shipping React via agents — and it works. But the code carries patterns that look right and create subtle bugs, performance cliffs, or unmaintainable spaghetti.
 - For fullstack folks: a chance to sharpen intuitions you might have stopped questioning.
-- The thesis: **React has ~10 years of publicly available code, blog posts, and Stack Overflow answers. Much of it is outdated or was never good. LLMs are trained on that corpus.** When your AI agent using outdated patterns or reaching for patterns the React team now explicitly discourages, it's not hallucinating — it's faithfully reproducing advice that was considered fine in 2019 and is now understood to be wrong. This talk gives you the mental model to spot that.
+- The thesis: **React has ~10 years of publicly available code, blog posts, and Stack Overflow answers. Much of it is outdated or was never good. LLMs are trained on that corpus.** When your agent using outdated patterns or reaching for patterns the React team now explicitly discourages, it's not hallucinating — it's faithfully reproducing advice that was considered fine in 2019 and is now understood to be wrong. This talk gives you the mental model to spot that.
 
 ---
 
@@ -103,7 +103,7 @@ Effects think in start/stop cycles, not mount/unmount. Each render's Effect clea
 
 The most common `useEffect` in AI-generated code is a data fetch. Let's see what it takes to get it right — and why you shouldn't bother. (Use **Shiki Magic Move** to morph between layers.)
 
-> **📊 Layer 1 — The naive version (what AI agents write):**
+> **📊 Layer 1 — The naive version (what agents write):**
 >
 > ```tsx
 > const [results, setResults] = useState(null);
@@ -200,7 +200,7 @@ The most common `useEffect` in AI-generated code is a data fetch. Let's see what
 
 ### Don't store what you can compute
 
-The AI agent's favourite hook and the source of redundant state. Principle: **if you can calculate it from existing state or props, don't store it.**
+The agent's favourite hook and the source of redundant state. Principle: **if you can calculate it from existing state or props, don't store it.**
 
 > **📊 Code example (before/after):** A component that stores `items`, `selectedItems`, and `selectedItemCount` as three separate `useState` calls, with a `useEffect` that syncs `selectedItemCount` whenever `selectedItems` changes. Then the refactored version: `items` and `selectedItems` in state, `selectedItemCount` is just `selectedItems.length` — a const, no hook. This resonates with data engineers who think in terms of normalization: you're denormalizing your state and then paying the cost to keep it in sync.
 
@@ -208,7 +208,7 @@ The AI agent's favourite hook and the source of redundant state. Principle: **if
 
 A form with 8 `useState` calls — one per field — each wired to an `onChange` handler. Most apps should use a form library (Tanstack Form, React Hook Form) that manages this for you. You almost never need a `useState` per field.
 
-> **📊 Code snippet:** Show just the top of a component with 8 `useState` declarations and their corresponding `onChange` handlers. No need to show the JSX — the wall of boilerplate speaks for itself. Caption: "Your AI agent wrote this. You don't need it."
+> **📊 Code snippet:** Show just the top of a component with 8 `useState` declarations and their corresponding `onChange` handlers. No need to show the JSX — the wall of boilerplate speaks for itself. Caption: "Your agent wrote this. You don't need it."
 
 ---
 
@@ -218,9 +218,9 @@ A form with 8 `useState` calls — one per field — each wired to an `onChange`
 
 One sentence: **memoization is caching the result of a function so you can skip re-running it when the inputs haven't changed.** That's all `useMemo` and `useCallback` do — React remembers the previous inputs (the dependency array) and the previous output, and returns the cached value if the inputs are the same. It's not free: React still has to store the old value and compare dependencies on every render.
 
-### The pattern AI agents produce
+### The pattern agents produce
 
-AI agents reflexively wrap every function in `useCallback` and every object in `useMemo`. Connect back to Section 2: because the component function re-runs every render, every inline function and object gets a new reference. That sounds scary, but it's usually *fine* — re-rendering is cheap (just calling functions), and most of the time nothing downstream cares about referential stability.
+agents reflexively wrap every function in `useCallback` and every object in `useMemo`. Connect back to Section 2: because the component function re-runs every render, every inline function and object gets a new reference. That sounds scary, but it's usually *fine* — re-rendering is cheap (just calling functions), and most of the time nothing downstream cares about referential stability.
 
 **Example: `useCallback` as a band-aid for a linter warning.** Demonstrated through a three-step **Shiki Magic Move** progression:
 
@@ -269,12 +269,12 @@ AI agents reflexively wrap every function in `useCallback` and every object in `
 
 ### If you can't measure the problem, you don't have one
 
-**Example: the unnecessary `useMemo`.** AI agents wrap every `.filter()` and `.map()` in `useMemo` because iterating a list *sounds* expensive.
+**Example: the unnecessary `useMemo`.** agents wrap every `.filter()` and `.map()` in `useMemo` because iterating a list *sounds* expensive.
 
 > **📊 Code example (before/after):**
 >
 > ```tsx
-> // What AI agents write:
+> // What agents write:
 > const filteredItems = useMemo(() => {
 >   return items.filter(item =>
 >     item.name.toLowerCase().includes(searchTerm.toLowerCase())
@@ -422,11 +422,11 @@ You've spent 40 minutes learning how to use React's tools correctly. The final l
 
 ### `<button>` vs `<div onClick>` (1–2 min)
 
-The single most common AI-agent accessibility failure. A `<div onClick>` looks like a button on screen but is invisible to keyboards and screen readers. When someone reports the bug, the AI agent patches it by bolting on `role`, `tabIndex`, and `onKeyDown` — manually reimplementing what `<button>` gives you for free.
+The single most common AI-agent accessibility failure. A `<div onClick>` looks like a button on screen but is invisible to keyboards and screen readers. When someone reports the bug, the agent patches it by bolting on `role`, `tabIndex`, and `onKeyDown` — manually reimplementing what `<button>` gives you for free.
 
 > **📊 Code example (two-cols layout, `v-click` the right column):**
 >
-> **Left — "What AI agents write (then patch):"** A `<div>` with `className="btn"`, `onClick`, `role="button"`, `tabIndex={0}`, and an `onKeyDown` handler that checks for Enter and Space and calls `handleDelete`. Six props to fake a button.
+> **Left — "What agents write (then patch):"** A `<div>` with `className="btn"`, `onClick`, `role="button"`, `tabIndex={0}`, and an `onKeyDown` handler that checks for Enter and Space and calls `handleDelete`. Six props to fake a button.
 >
 > **Right — "What you should write:"** A `<button>` with `className="btn"` and `onClick={handleDelete}`. Two props. Everything the left side bolted on manually — focusability, keyboard activation, screen reader announcement, focus ring — is built in.
 >
@@ -440,7 +440,7 @@ A typical AI-generated modal is a pile of React hooks: `useState` for open/close
 
 > **📊 Code example (Shiki Magic Move — morph from the custom modal to the `<dialog>` version):**
 >
-> **Step 1 — "What AI agents write:"** A `Modal` component with `useRef`, three separate `useEffect`s (escape-key listener on `document`, focus-trap query on the modal's children, scroll lock via `document.body.style.overflow`), a conditional `if (!open) return null`, and a two-`<div>` backdrop/content structure with `stopPropagation` to prevent closing when clicking inside. ~35 lines.
+> **Step 1 — "What agents write:"** A `Modal` component with `useRef`, three separate `useEffect`s (escape-key listener on `document`, focus-trap query on the modal's children, scroll lock via `document.body.style.overflow`), a conditional `if (!open) return null`, and a two-`<div>` backdrop/content structure with `stopPropagation` to prevent closing when clicking inside. ~35 lines.
 >
 > **Step 2 — "With `<dialog>`:"** The same `Modal` component, but now it's a single `useEffect` that calls `dialog.showModal()` or `dialog.close()` based on the `open` prop, and returns a `<dialog>` element with an `onClose` handler. ~12 lines.
 >
