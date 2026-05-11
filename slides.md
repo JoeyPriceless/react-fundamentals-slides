@@ -12,6 +12,7 @@ author: Joe Hughes
 layout: intro
 mermaid:
   theme: dark
+magicMoveCopy: false
 ---
 
 # What Your Agent Doesn't Know About React
@@ -578,7 +579,7 @@ layout: section
 <div class="grid grid-cols-2 gap-6 mt-6">
 
 <div class="panel-bad">
-<p class="text-base font-bold text-red-500 mb-2">❌ What agents write</p>
+<p class="text-base font-bold text-red-500 mb-2">❌ Derived state</p>
 
 ```tsx
 const [first, setFirst] = useState('Jane')
@@ -624,21 +625,51 @@ This is the most common unnecessary Effect. If a value can be derived from exist
 
 ---
 
-# The fetch trap
+# So when do you actually need an Effect?
 
-What it takes to get data fetching right in a `useEffect`:
+<div class="panel-note mt-8 text-xl">
+<i>"useEffect is a React Hook that lets you synchronize a component with an external system"</i>
 
-````md magic-move {lines: true}
+<v-click>
+
+<br/>
+
+In this context, <strong>external system</strong> refers to a system that is external to React itself.
+
+Examples of external systems:
+
+- REST APIs
+- Websockets
+- Browser APIs (timers, resize events, localStorage, etc.)
+- DOM APIs (focus, measurements, scroll position, etc.)
+- Third-party widgets (Google Maps, YouTube, etc.)
+</v-click>
+</div>
+
+<v-click>
+
+Syncronization with useEffect can sometimes be a bit tricky.
+
+Let's look at an example of what it takes to get data fetching right with useEffect.
+
+
+</v-click>
+
+
+---
+
+# Data fetching with useEffect
+
+````md magic-move {lines: true, duration: 500}
 ```tsx
-// Layer 1: What agents write
+// Layer 1: Naive implementation
 function SearchResults({ query }) {
   const [results, setResults] = useState(null)
 
   useEffect(() => {
     async function fetchResults() {
       const res = await fetch(`/api/search?q=${query}`)
-      const data = await res.json()
-      setResults(data)
+      setResults(await res.json())
     }
     fetchResults()
   }, [query])
@@ -647,7 +678,7 @@ function SearchResults({ query }) {
 }
 ```
 
-```tsx
+```tsx {all|4-5,9-17}
 // Layer 2: Add loading and error states
 function SearchResults({ query }) {
   const [results, setResults] = useState(null)
@@ -659,8 +690,7 @@ function SearchResults({ query }) {
       setLoading(true)
       try {
         const res = await fetch(`/api/search?q=${query}`)
-        const data = await res.json()
-        setResults(data)
+        setResults(await res.json())
       } catch (err) {
         setError(err)
       } finally {
@@ -672,7 +702,7 @@ function SearchResults({ query }) {
 }
 ```
 
-```tsx
+```tsx {all|8,12,16,23}
 // Layer 3: Fix the race condition
 function SearchResults({ query }) {
   const [results, setResults] = useState(null)
@@ -684,15 +714,14 @@ function SearchResults({ query }) {
     async function fetchResults() {
       setLoading(true)
       try {
-        const res = await fetch(`/api/search?q=${query}`, {
-          signal: controller.signal,
-        })
-        const data = await res.json()
-        setResults(data)
-      } catch (err) {
-        if (err.name !== 'AbortError') setError(err)
-      } finally {
+        const res = await fetch(`/api/search?q=${query}`, { signal: controller.signal })
+        setResults(await res.json())
         setLoading(false)
+      } catch (err) {
+        if (err.name !== 'AbortError') {
+          setError(err)
+          setLoading(false)
+        }
       }
     }
     fetchResults()
@@ -702,7 +731,7 @@ function SearchResults({ query }) {
 ```
 
 ```tsx
-// The punchline: use a library
+// Or just let someone else think through the details
 function SearchResults({ query }) {
   const { data, isLoading, error } = useQuery({
     queryKey: ['search', query],
@@ -723,41 +752,42 @@ Walk through each layer: naive (no loading, no error, race condition), then add 
 
 ---
 
-# Why TanStack Query?
+# Why use a data fetching library?
 
-<div class="text-xl mt-6">
+- Tanstack Query (previously known as react-query)
+- Apollo Client & Relay (for GraphQL)
+- SWR (Next.js)
 
-Beyond correctness, you get:
+<v-click>
 
-</div>
+Beyond battle-tested implementations, you get:
 
-<v-clicks>
 
-<div class="grid grid-cols-2 gap-6 mt-8">
+<div class="grid grid-cols-2 gap-4 mt-2">
 
-<div class="p-4 rounded bg-active">
+<div class="px-4 py-2 rounded bg-active">
 <p class="font-bold text-primary text-lg">Caching</p>
 <p class="opacity-80">Navigate away and back — data is instant, no spinner</p>
 </div>
 
-<div class="p-4 rounded bg-active">
+<div class="px-4 py-2 rounded bg-active">
 <p class="font-bold text-primary text-lg">Background revalidation</p>
 <p class="opacity-80">Show stale data immediately, refresh behind the scenes</p>
 </div>
 
-<div class="p-4 rounded bg-active">
+<div class="px-4 py-2 rounded bg-active">
 <p class="font-bold text-primary text-lg">Request deduplication</p>
 <p class="opacity-80">10 components, same data → 1 fetch</p>
 </div>
 
-<div class="p-4 rounded bg-active">
+<div class="px-4 py-2 rounded bg-active">
 <p class="font-bold text-primary text-lg">Built-in states</p>
-<p class="opacity-80">Loading, error, success — no manual useState wiring</p>
+<p class="opacity-80">Loading, error, success — no manual useState</p>
 </div>
 
 </div>
 
-</v-clicks>
+</v-click>
 
 <v-click>
 
