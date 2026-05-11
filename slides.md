@@ -516,13 +516,12 @@ The dependency array isn't "when to run" — it's "what this Effect synchronizes
 
 # useEffect is not onMount: `exhaustive-deps`
 
-
 The `react-hooks/exhaustive-deps` lint rule checks that every reactive value your Effect reads is in the dependency array.
 
 
 <div class="-mx-12 grid grid-cols-2 gap-6 mt-6">
 
-<div class="panel-good">
+<div class="panel-good" v-click>
 <p class="text-base font-bold text-green-600 mb-2">✅ Correct</p>
 
 ```tsx
@@ -538,8 +537,21 @@ useEffect(() => {
 
 </div>
 
-<div v-click class="panel-bad">
+<div v-click="2" class="panel-bad">
 <p class="text-base font-bold text-red-500 mb-2">❌ Incorrect</p>
+
+````md magic-move {at: 3, duration: 500}
+```tsx
+useEffect(() => {
+  const id = setInterval(async () => {
+    const res = await fetch('/api/data')
+    setData(await res.json())
+  }, refreshInterval)
+
+  return () => clearInterval(id)
+}, [])
+// ⚠️ ESLint: 'refreshInterval' missing from dependency array
+```
 
 ```tsx
 useEffect(() => {
@@ -552,12 +564,13 @@ useEffect(() => {
 // eslint-disable-next-line react-hooks/exhaustive-deps
 }, [])
 ```
+````
 
 </div>
 
 </div>
 
-<v-click>
+<v-click at="4">
 
 When you see this in AI-generated code, it <strong>almost always</strong> means the data flow is broken and the warning was silenced instead of fixed.
 
