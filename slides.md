@@ -567,10 +567,13 @@ This is one of the biggest red flags in AI-generated code. The linter is telling
 -->
 
 ---
-
+layout: section
+---
 # You might not need an Effect
 
-## Deriving state? Just compute it.
+---
+
+# Deriving state? Just compute it.
 
 <div class="grid grid-cols-2 gap-6 mt-6">
 
@@ -605,7 +608,9 @@ const fullName = first + ' ' + last
 
 <v-click>
 
-<p class="text-xl mt-6">No Effect. No extra state. No unnecessary re-render.</p>
+- We are not syncing with a system outside of React so useEffect is the wrong tool for the job
+- Concatenating the values is not expensive at all
+- Updating the state causes an extra render cycle
 
 </v-click>
 
@@ -762,100 +767,6 @@ Beyond correctness, you get:
 
 <!--
 This isn't just cleaner code — it's a better user experience. Caching alone is worth the library. The principle: hide the Effect inside a library, expose a clean API. Same thing we'll see with custom hooks.
--->
-
----
-layout: section
----
-
-# useState — less is more
-
-<!--
-The AI agent's favourite hook and the source of so much redundant state.
--->
-
----
-
-# Don't store what you can compute
-
-<div class="grid grid-cols-2 gap-6 mt-6">
-
-<div class="panel-bad">
-<p class="text-base font-bold text-red-500 mb-2">❌ Redundant state</p>
-
-```tsx
-const [items, setItems] = useState([])
-const [selected, setSelected] = useState([])
-const [selectedCount, setSelectedCount]
-  = useState(0)
-
-useEffect(() => {
-  setSelectedCount(selected.length)
-}, [selected])
-```
-
-</div>
-
-<div v-click class="panel-good">
-<p class="text-base font-bold text-green-600 mb-2">✅ Derived value</p>
-
-```tsx
-const [items, setItems] = useState([])
-const [selected, setSelected] = useState([])
-
-const selectedCount = selected.length
-```
-
-</div>
-
-</div>
-
-<v-click>
-
-<div class="mt-8 text-xl">
-
-Think of it like **database normalization** — don't store derived data and then pay the cost to keep it in sync.
-
-</div>
-
-</v-click>
-
-<!--
-If you can calculate it from existing state or props, don't store it. The analogy to database normalization resonates well with backend/data engineers in the audience.
--->
-
----
-
-# 🚩 Red flag: a useState per form field
-
-<div class="mt-6">
-
-```tsx
-function RegistrationForm() {
-  const [firstName, setFirstName] = useState('')
-  const [lastName, setLastName] = useState('')
-  const [email, setEmail] = useState('')
-  const [password, setPassword] = useState('')
-  const [confirmPassword, setConfirmPassword] = useState('')
-  const [phone, setPhone] = useState('')
-  const [company, setCompany] = useState('')
-  const [role, setRole] = useState('')
-  // ... 8 onChange handlers below ...
-}
-```
-
-</div>
-
-<v-click>
-
-<div class="panel-note mt-6 text-xl">
-Your AI agent wrote this. Use a form library instead — <strong>TanStack Form</strong>, <strong>React Hook Form</strong>, or even a simple <code>useReducer</code>.
-</div>
-
-</v-click>
-
-<!--
-You almost never need a useState per field. Form libraries handle validation, dirty tracking, submission, and error states. This wall of boilerplate is a code smell that the AI doesn't recognize.
 -->
 
 ---
