@@ -513,13 +513,11 @@ The dependency array isn't "when to run" — it's "what this Effect synchronizes
 
 ---
 
-# The `exhaustive-deps` rule
+# useEffect is not onMount: `exhaustive-deps`
 
-<div class="text-xl mt-6 leading-relaxed">
 
 The `react-hooks/exhaustive-deps` lint rule checks that every reactive value your Effect reads is in the dependency array.
 
-</div>
 
 <div class="-mx-12 grid grid-cols-2 gap-6 mt-6">
 
@@ -527,20 +525,14 @@ The `react-hooks/exhaustive-deps` lint rule checks that every reactive value you
 <p class="text-base font-bold text-green-600 mb-2">✅ Correct</p>
 
 ```tsx
-function Dashboard({ refreshInterval }) {
-  const [data, setData] = useState(null)
+useEffect(() => {
+  const id = setInterval(async () => {
+    const res = await fetch('/api/data')
+    setData(await res.json())
+  }, refreshInterval)
 
-  useEffect(() => {
-    const id = setInterval(async () => {
-      const res = await fetch('/api/data')
-      setData(await res.json())
-    }, refreshInterval)
-
-    return () => clearInterval(id)
-  }, [refreshInterval])
-
-  return <Chart data={data} />
-}
+  return () => clearInterval(id)
+}, [refreshInterval])
 ```
 
 </div>
@@ -549,21 +541,15 @@ function Dashboard({ refreshInterval }) {
 <p class="text-base font-bold text-red-500 mb-2">❌ Incorrect</p>
 
 ```tsx
-function Dashboard({ refreshInterval }) {
-  const [data, setData] = useState(null)
+useEffect(() => {
+  const id = setInterval(async () => {
+    const res = await fetch('/api/data')
+    setData(await res.json())
+  }, refreshInterval)
 
-  useEffect(() => {
-    const id = setInterval(async () => {
-      const res = await fetch('/api/data')
-      setData(await res.json())
-    }, refreshInterval)
-
-    return () => clearInterval(id)
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
-
-  return <Chart data={data} />
-}
+  return () => clearInterval(id)
+// eslint-disable-next-line react-hooks/exhaustive-deps
+}, [])
 ```
 
 </div>
@@ -572,7 +558,7 @@ function Dashboard({ refreshInterval }) {
 
 <v-click>
 
-<p class="text-xl mt-6">When you see this in AI-generated code, it <strong>almost always</strong> means the data flow is broken and the warning was silenced instead of fixed.</p>
+When you see this in AI-generated code, it <strong>almost always</strong> means the data flow is broken and the warning was silenced instead of fixed.
 
 </v-click>
 
