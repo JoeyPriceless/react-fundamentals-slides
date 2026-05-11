@@ -82,7 +82,7 @@ layout: section
 
 # The render model
 
-The one thing that explains everything
+The foundational mental model needed to understand React
 
 <!--
 This is the foundation. Every single issue we'll discuss today is a consequence of this mental model. If you get this section, you get the rest for free.
@@ -100,8 +100,8 @@ Not a class. Not an object with lifecycle methods. A function that React calls *
 
 ```mermaid
 graph LR
-    A["Your code"] -->|"calls once"| B["function(input)"]
-    B -->|"returns once"| A
+    A["Your code"] -->|"calls"| B["function(input)"]
+    B -->|"returns"| A
 ```
 
 <br>
@@ -114,7 +114,7 @@ graph LR
     B --> C["JSX (HTML)"]
     C --> D[User interaction]
     D --> E["Inputs change"]
-    E --> A
+    E -->|"schedules re-render"| A
 ```
 
 <!--
