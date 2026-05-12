@@ -1227,7 +1227,7 @@ layout: section
 
 # Custom hooks
 
-The abstraction you actually want
+A beautiful abstraction for composable logic
 
 <!--
 If the last few sections were about what NOT to do, this one is about the positive pattern. The thing that makes React code composable and maintainable.
@@ -1235,24 +1235,112 @@ If the last few sections were about what NOT to do, this one is about the positi
 
 ---
 
-# The composability ladder
+# What is a custom hook?
 
-```mermaid
-graph LR
-    E["Elements<br/><small>input, button, form</small>"] -->|"compose into"| C["Components<br/><small>SearchBar, ResultsList</small>"]
-    C -->|"compose into"| U["UI<br/><small>Dashboard, App</small>"]
+<div class="grid grid-cols-2 gap-8 mt-8">
 
-    H1["Built-in hooks<br/><small>useState, useEffect</small>"] -->|"compose into"| H2["Custom hooks<br/><small>useDebounce, useWindowSize</small>"]
-    H2 -->|"compose into"| H3["Behavior<br/><small>useSearch, usePolling</small>"]
+<div>
+
+```tsx
+function Component(props) {
+  // ─── Logic ─────────────────────
+  const [state, setState] = useState(...)
+
+  useEffect(() => {
+    // sync with external system...
+  }, [...])
+
+  // ─── UI ────────────────────────
+  return <div>...</div>
+}
 ```
+
+</div>
+
+<div v-click class="flex flex-col justify-center">
+
+```tsx
+// Extract the logic half → reusable custom hook
+function useBehavior(args) {
+  const [state, setState] = useState(...)
+  useEffect(() => { ... }, [...])
+  return state  // data, not JSX
+}
+
+// Keep the UI half → component
+function Component(props) {
+  const state = useBehavior(props)
+  return <div>...</div>
+}
+```
+
+</div>
+
+</div>
 
 <v-click>
 
-<div class="text-xl mt-8 text-center">
+<div class="panel-note mt-6 text-lg">
+
+A custom hook is the **logic half** of a component, extracted into its own function. Same rules, same render cycle — but it returns **data** instead of JSX.
+
+</div>
+
+</v-click>
+
+<!--
+Every component has a logic half (state, effects, derived values) and a UI half (the JSX return). A custom hook is just cutting along that line and giving the top half a name. It follows the exact same rules — called every render, hooks at the top level — it just doesn't return UI.
+-->
+
+---
+
+# The composability ladder
+
+<div class="grid grid-cols-1 gap-16 mt-20">
+
+<div class="flex items-center justify-center gap-0">
+  <div class="px-4 py-4 border-2 border-main rounded-lg text-center w-52 h-24 flex flex-col items-center justify-center gap-1">
+    <span class="font-bold text-primary">Elements</span>
+    <span class="text-sm opacity-80">input, button, form</span>
+  </div>
+  <div class="px-3 text-sm opacity-70">→ compose →</div>
+  <div class="px-4 py-4 border-2 border-main rounded-lg text-center w-52 h-24 flex flex-col items-center justify-center gap-1">
+    <span class="font-bold text-primary">Components</span>
+    <span class="text-sm opacity-80">SearchBar, ResultsList</span>
+  </div>
+  <div class="px-3 text-sm opacity-70">→ compose →</div>
+  <div class="px-4 py-4 border-2 border-main rounded-lg text-center w-52 h-24 flex flex-col items-center justify-center gap-1">
+    <span class="font-bold text-primary">UI</span>
+    <span class="text-sm opacity-80">Dashboard, App</span>
+  </div>
+</div>
+
+<div v-click v-motion :initial="{ y: 20, opacity: 0 }" :enter="{ y: 0, opacity: 1 }" class="flex items-center justify-center gap-0">
+  <div class="px-4 py-4 border-2 border-green-600 rounded-lg text-center w-52 h-24 flex flex-col items-center justify-center gap-1">
+    <span class="font-bold text-green-400">Built-in hooks</span>
+    <span class="text-sm opacity-80">useState, useEffect</span>
+  </div>
+  <div class="px-3 text-sm opacity-70">→ compose →</div>
+  <div class="px-4 py-4 border-2 border-green-600 rounded-lg text-center w-52 h-24 flex flex-col items-center justify-center gap-1">
+    <span class="font-bold text-green-400">Custom hooks</span>
+    <span class="text-sm opacity-80">useDebounce, useWindowSize</span>
+  </div>
+  <div class="px-3 text-sm opacity-70">→ compose →</div>
+  <div class="px-4 py-4 border-2 border-green-600 rounded-lg text-center w-52 h-24 flex flex-col items-center justify-center gap-1">
+    <span class="font-bold text-green-400">Behavior</span>
+    <span class="text-sm opacity-80">useSearch, useDebouncedWindowSize</span>
+  </div>
+</div>
+
+</div>
+
+<v-click>
+
+<div class="text-xl mt-7 text-center">
 
 **Components compose UI. Hooks compose logic.**
 
-The composition model is fractal — same principle at every scale.
+Same principle, applied at every level of abstraction.
 
 </div>
 
@@ -1268,36 +1356,31 @@ If a component is a function that returns UI, a custom hook is a function that r
 
 ```tsx
 function Dashboard() {
-  const [width, setWidth] = useState(window.innerWidth)
-  const [height, setHeight] = useState(window.innerHeight)
-  const [debouncedWidth, setDebouncedWidth] = useState(width)
-  const [debouncedHeight, setDebouncedHeight] = useState(height)
+  const [size, setSize] = useState({
+    width: window.innerWidth, height: window.innerHeight,
+  })
+  const [debouncedSize, setDebouncedSize] = useState(size)
 
   useEffect(() => {
-    function handleResize() {
-      setWidth(window.innerWidth)
-      setHeight(window.innerHeight)
-    }
+    const handleResize = () =>
+      setSize({
+        width: window.innerWidth, height: window.innerHeight,
+      })
     window.addEventListener('resize', handleResize)
     return () => window.removeEventListener('resize', handleResize)
   }, [])
 
   useEffect(() => {
-    const id = setTimeout(() => setDebouncedWidth(width), 150)
+    const id = setTimeout(() => setDebouncedSize(size), 150)
     return () => clearTimeout(id)
-  }, [width])
+  }, [size])
 
-  useEffect(() => {
-    const id = setTimeout(() => setDebouncedHeight(height), 150)
-    return () => clearTimeout(id)
-  }, [height])
-
-  return <div>Viewport: {debouncedWidth}×{debouncedHeight}</div>
+  return <div>Window size: {debouncedSize.width}×{debouncedSize.height}</div>
 }
 ```
 
 <!--
-Four useState calls. Three useEffects. All interleaved in one component. You can't reuse any of this. You can't test any of it in isolation. And the intent — "I want debounced window dimensions" — is buried under mechanism.
+Two useState calls, two useEffects, all inline. You can't reuse any of this. You can't test the debounce or the resize listener in isolation. And the intent — "I want debounced window dimensions" — is buried under mechanism.
 -->
 
 ---
@@ -1305,39 +1388,58 @@ Four useState calls. Three useEffects. All interleaved in one component. You can
 # After: composed hooks
 
 ```tsx
+function Dashboard() {
+  const { width, height } = useWindowSize()
+  return <div>Window size: {width}×{height}</div>
+}
+```
+
+<div class="grid grid-cols-2 gap-4 mt-4">
+
+<div v-click>
+
+```tsx
+function useWindowSize() {
+  const [size, setSize] = useState({
+    width: window.innerWidth, height: window.innerHeight
+  })
+  useEffect(() => {
+    const handleResize = () => setSize({
+        width: window.innerWidth,
+        height: window.innerHeight,
+      })
+    window.addEventListener('resize', handleResize)
+    return () =>
+      window.removeEventListener('resize', handleResize)
+  }, [])
+  return {
+    width: useDebounce(size.width, 150),
+    height: useDebounce(size.height, 150),
+  }
+}
+```
+
+</div>
+
+<div v-click>
+
+```tsx
 function useDebounce(value, delay) {
   const [debounced, setDebounced] = useState(value)
   useEffect(() => {
-    const id = setTimeout(() => setDebounced(value), delay)
+    const id = setTimeout(
+      () => setDebounced(value),
+      delay,
+    )
     return () => clearTimeout(id)
   }, [value, delay])
   return debounced
 }
-
-function useWindowSize() {
-  const [size, setSize] = useState({
-    width: window.innerWidth, height: window.innerHeight,
-  })
-  useEffect(() => {
-    const handleResize = () =>
-      setSize({ width: window.innerWidth, height: window.innerHeight })
-    window.addEventListener('resize', handleResize)
-    return () => window.removeEventListener('resize', handleResize)
-  }, [])
-  return { width: useDebounce(size.width, 150), height: useDebounce(size.height, 150) }
-}
 ```
 
-<v-click>
+</div>
 
-```tsx
-function Dashboard() {
-  const { width, height } = useWindowSize()
-  return <div>Viewport: {width}×{height}</div>
-}
-```
-
-</v-click>
+</div>
 
 <!--
 Read it bottom to top: Dashboard calls useWindowSize, which calls useDebounce, which is just useState + useEffect. Hooks all the way down. Each piece is testable, reusable, and its intent is clear from its name. The two Effects are deliberately separate — they synchronize with different things.
