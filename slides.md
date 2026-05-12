@@ -1638,91 +1638,30 @@ Quick summary of the platform smells. These are things to look for in PR review.
 -->
 
 ---
-layout: two-cols-header
----
 
-# PR review checklist
-
-Your takeaway from this talk.
-
-::left::
+# Summary and takeaways
 
 <v-clicks>
 
-- [ ] `useEffect` that sets derived state?
-- [ ] `useEffect` reacting to a user event?
-- [ ] Hand-rolled `fetch` in `useEffect`?
-- [ ] `eslint-disable-next-line exhaustive-deps`?
-- [ ] `useCallback`/`useMemo` without measurable perf problem?
-- [ ] Function in `useCallback` that should be inlined?
+- **Your component is a function** React calls repeatedly — rendering is cheap, but keep it pure
 
-</v-clicks>
+- **Three buckets**:
+  - Render (computation)
+  - Event handler (user action)
+  - Effect (sync with external system)
+  - **Most bugs come from putting the logic into the wrong bucket**
 
-::right::
+- **useEffect is not onMount**
+  - If you're suppressing `exhaustive-deps`, the data flow is broken
 
-<v-clicks>
+- **Don't hand-roll solved problems** — use a data fetching library, let React Compiler handle memoization
 
-- [ ] Duplicated stateful logic → custom hook?
-- [ ] Many `useState` calls for a form?
-- [ ] `<div onClick>` instead of `<button>`?
-- [ ] Custom modal instead of `<dialog>`?
-- [ ] `any` types or `as` casts papering over broken flow?
+- **Custom hooks compose behavior** the same way components compose UI — extract logic, not just JSX
+
+- **Lean on the platform** — `<button>`, `<form>`, semantic HTML. The best React code is often less React code
 
 </v-clicks>
 
 <!--
-This is your cheat sheet. Put this somewhere visible when reviewing AI-generated React code. Every item traces back to a section we covered today. Leave this on screen during Q&A.
--->
-
----
-
-# Resources
-
-<div class="grid grid-cols-2 gap-8 mt-8">
-
-<div>
-
-### Tooling to add today
-
-<v-clicks>
-
-- **`eslint-plugin-react-hooks`** — latest version includes React Compiler lints
-- **React Compiler** — automatic memoization, zero runtime cost
-- **TanStack Query** — data fetching as solved infrastructure
-
-</v-clicks>
-
-</div>
-
-<div>
-
-### Further reading
-
-<v-clicks>
-
-- [react.dev](https://react.dev) — the official docs are excellent
-- [You Might Not Need an Effect](https://react.dev/learn/you-might-not-need-an-effect)
-- [Keeping Components Pure](https://react.dev/learn/keeping-components-pure)
-
-</v-clicks>
-
-</div>
-
-</div>
-
-<!--
-Three concrete actions: add the eslint plugin, add the compiler, add TanStack Query. The official React docs at react.dev are genuinely great — they were rewritten from scratch in 2023 with hooks-first thinking.
--->
-
----
-layout: center
-class: text-center
----
-
-# Questions?
-
-<p class="text-xl mt-8 opacity-60">The PR checklist is on the previous slide — feel free to screenshot it.</p>
-
-<!--
-Open floor for questions. Keep the PR checklist slide accessible if someone asks to go back.
+Each bullet maps to a section we covered. This is your mental model for reviewing AI-generated React code. You don't need to memorize the details — just remember which bucket the logic belongs in, and whether the platform already solves the problem.
 -->
