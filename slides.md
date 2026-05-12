@@ -119,7 +119,7 @@ graph LR
 ```
 
 <!--
-Left: what you're used to. A request comes in, a function runs, a response goes out. Done. Right: React. The function runs, produces UI, the user interacts, state changes, the function runs again. And again. And again. You don't control when.
+Top diagram: what you're used to. You call a function, it returns a result, done. Bottom diagram: React. React calls your function, it produces JSX, the user interacts, inputs change, React calls it again. And again. And again. You don't control when.
 -->
 
 ---
@@ -585,6 +585,10 @@ layout: section
 ---
 # You might not need an Effect
 
+<!--
+Now that you know how Effects work, let's look at the most common misuses. These are patterns where an Effect is used for something that isn't synchronization with an external system — logic that belongs in the render or event handler bucket instead.
+-->
+
 ---
 
 # Remember the three buckets?
@@ -808,6 +812,9 @@ Let's look at an example of what it takes to get data fetching right with useEff
 
 </v-click>
 
+<!--
+Circle back to the React docs definition. Emphasize that "external system" means external to React, not external to your app. Then transition: even when you do need an Effect for synchronization, doing it correctly by hand is harder than it looks. The data fetching example makes that case.
+-->
 
 ---
 
