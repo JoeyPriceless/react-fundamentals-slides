@@ -479,9 +479,11 @@ Effects are for synchronizing React with something outside its world. Not for "d
 
 # Dependency arrays and cleanup
 
-<!-- TODO explain reactive values and dependency arrays. Highlight the relevant lines -->
+<div class="grid grid-cols-[1fr_1fr] gap-6">
 
-```tsx
+<div>
+
+```tsx {all|1|1,11|5,10|all}
 function Dashboard({ refreshInterval }) {
   const [data, setData] = useState(null)
 
@@ -498,16 +500,41 @@ function Dashboard({ refreshInterval }) {
 }
 ```
 
-<div class="mt-5 flex flex-col gap-2">
+</div>
 
-  <!-- Row 1: refreshInterval = 2000
-       axis at top:30px | event labels above at top:4px | time labels below at top:40px
-       0s=4% 2s=24% 4s=44% 5s=54% dashed to 90% -->
-  <div v-click="1">
-    <div class="text-sm font-semibold text-blue-500 mb-1"><code>refreshInterval = 2000</code></div>
+<div class="text-sm flex flex-col justify-center gap-2">
+
+<div v-click="1">
+
+- **Reactive values**: props, state, and anything derived from them during render
+
+</div>
+
+<div v-click="2">
+
+- **Dependency array**: declares which reactive values the Effect synchronizes with
+
+
+</div>
+
+<div v-click="3">
+
+- **Cleanup**: runs before each re-sync _and_ on unmount — think start/stop, not mount/unmount
+
+</div>
+
+</div>
+
+</div>
+
+<div class="mt-4 flex flex-col gap-2">
+
+  <!-- Row 1: refreshInterval = 2000 -->
+  <div v-click="4">
+    <div class="text-sm font-semibold text-blue-500 mb-0"><code>refreshInterval = 2000</code></div>
     <div class="relative h-14">
       <div class="absolute bg-blue-300" style="top:30px; left:4%; width:50%; height:3px"></div>
-      <div v-click="2" class="absolute border-t-2 border-dashed border-blue-200" style="top:31px; left:54%; width:36%"></div>
+      <div v-click="5" class="absolute border-t-2 border-dashed border-blue-200" style="top:31px; left:54%; width:36%"></div>
       <!-- t=0 -->
       <div class="absolute bg-blue-400" style="left:4%; top:24px; width:2px; height:12px"></div>
       <div class="absolute text-sm font-mono text-blue-400" style="left:4%; top:40px; transform:translateX(-50%)">0s</div>
@@ -520,21 +547,19 @@ function Dashboard({ refreshInterval }) {
       <div class="absolute" style="left:44%; top:26px; transform:translateX(-50%); line-height:1; font-size:1rem">⚡</div>
       <div class="absolute text-sm font-mono text-blue-500" style="left:44%; top:40px; transform:translateX(-50%)">4s</div>
       <!-- t=5 cleanup -->
-      <div v-click="2" class="absolute text-sm font-bold text-red-500" style="left:54%; top:4px; transform:translateX(-50%)">cleanup</div>
-      <div v-click="2" class="absolute text-red-500 font-bold" style="left:54%; top:24px; transform:translateX(-50%); line-height:1; font-size:1rem">✗</div>
-      <div v-click="2" class="absolute text-sm font-mono text-red-400" style="left:54%; top:40px; transform:translateX(-50%)">5s</div>
+      <div v-click="5" class="absolute text-sm font-bold text-red-500" style="left:54%; top:4px; transform:translateX(-50%)">cleanup</div>
+      <div v-click="5" class="absolute text-red-500 font-bold" style="left:54%; top:24px; transform:translateX(-50%); line-height:1; font-size:1rem">✗</div>
+      <div v-click="5" class="absolute text-sm font-mono text-red-400" style="left:54%; top:40px; transform:translateX(-50%)">5s</div>
     </div>
   </div>
 
-  <!-- Row 2: refreshInterval = 1000
-       dashed 0-5s | solid 5-8s | dashed after 8s
-       5s=54% 6s=64% 7s=74% 8s=84% -->
-  <div v-click="2">
-    <div class="text-sm font-semibold text-amber-500 mb-1"><code>refreshInterval = 1000</code></div>
+  <!-- Row 2: refreshInterval = 1000 -->
+  <div v-click="5">
+    <div class="text-sm font-semibold text-amber-500 mb-0"><code>refreshInterval = 1000</code></div>
     <div class="relative h-14">
       <div class="absolute border-t-2 border-dashed border-amber-200" style="top:31px; left:4%; width:50%"></div>
       <div class="absolute bg-amber-400" style="top:30px; left:54%; width:30%; height:3px"></div>
-      <div v-click="4" class="absolute border-t-2 border-dashed border-amber-200" style="top:31px; left:84%; width:6%"></div>
+      <div v-click="7" class="absolute border-t-2 border-dashed border-amber-200" style="top:31px; left:84%; width:6%"></div>
       <!-- t=0 -->
       <div class="absolute bg-amber-200" style="left:4%; top:26px; width:2px; height:10px"></div>
       <div class="absolute text-sm font-mono text-amber-300" style="left:4%; top:40px; transform:translateX(-50%)">0s</div>
@@ -542,18 +567,18 @@ function Dashboard({ refreshInterval }) {
       <div class="absolute bg-amber-500" style="left:54%; top:24px; width:2px; height:12px"></div>
       <div class="absolute text-sm font-mono text-amber-500" style="left:54%; top:40px; transform:translateX(-50%)">5s</div>
       <!-- t=6 fetch -->
-      <div v-click="3" class="absolute text-sm font-semibold text-amber-600" style="left:64%; top:4px; transform:translateX(-50%)">fetch</div>
-      <div v-click="3" class="absolute" style="left:64%; top:26px; transform:translateX(-50%); line-height:1; font-size:1rem">⚡</div>
-      <div v-click="3" class="absolute text-sm font-mono text-amber-500" style="left:64%; top:40px; transform:translateX(-50%)">6s</div>
+      <div v-click="6" class="absolute text-sm font-semibold text-amber-600" style="left:64%; top:4px; transform:translateX(-50%)">fetch</div>
+      <div v-click="6" class="absolute" style="left:64%; top:26px; transform:translateX(-50%); line-height:1; font-size:1rem">⚡</div>
+      <div v-click="6" class="absolute text-sm font-mono text-amber-500" style="left:64%; top:40px; transform:translateX(-50%)">6s</div>
       <!-- t=7 fetch -->
-      <div v-click="3" class="absolute text-sm font-semibold text-amber-600" style="left:74%; top:4px; transform:translateX(-50%)">fetch</div>
-      <div v-click="3" class="absolute" style="left:74%; top:26px; transform:translateX(-50%); line-height:1; font-size:1rem">⚡</div>
-      <div v-click="3" class="absolute text-sm font-mono text-amber-500" style="left:74%; top:40px; transform:translateX(-50%)">7s</div>
+      <div v-click="6" class="absolute text-sm font-semibold text-amber-600" style="left:74%; top:4px; transform:translateX(-50%)">fetch</div>
+      <div v-click="6" class="absolute" style="left:74%; top:26px; transform:translateX(-50%); line-height:1; font-size:1rem">⚡</div>
+      <div v-click="6" class="absolute text-sm font-mono text-amber-500" style="left:74%; top:40px; transform:translateX(-50%)">7s</div>
       <!-- t=8 cleanup (unmount) -->
-      <div v-click="4" class="absolute text-sm font-bold text-red-500" style="left:84%; top:-8px; transform:translateX(-50%)">cleanup</div>
-      <div v-click="4" class="absolute text-xs text-gray-400" style="left:84%; top:8px; transform:translateX(-50%)">(unmount)</div>
-      <div v-click="4" class="absolute text-red-500 font-bold" style="left:84%; top:24px; transform:translateX(-50%); line-height:1; font-size:1rem">✗</div>
-      <div v-click="4" class="absolute text-sm font-mono text-red-400" style="left:84%; top:40px; transform:translateX(-50%)">8s</div>
+      <div v-click="7" class="absolute text-sm font-bold text-red-500" style="left:84%; top:-8px; transform:translateX(-50%)">cleanup</div>
+      <div v-click="7" class="absolute text-xs text-gray-400" style="left:84%; top:8px; transform:translateX(-50%)">(unmount)</div>
+      <div v-click="7" class="absolute text-red-500 font-bold" style="left:84%; top:24px; transform:translateX(-50%); line-height:1; font-size:1rem">✗</div>
+      <div v-click="7" class="absolute text-sm font-mono text-red-400" style="left:84%; top:40px; transform:translateX(-50%)">8s</div>
     </div>
   </div>
 
