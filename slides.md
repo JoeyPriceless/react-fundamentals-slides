@@ -587,7 +587,42 @@ layout: section
 
 ---
 
-# Deriving state? Just compute it.
+# Remember the three buckets?
+
+<div class="grid grid-cols-3 gap-6 mt-8 mb-8">
+
+<div class="p-5 rounded bg-active border-2 border-primary">
+<p class="text-xl font-bold text-primary mb-3">Render</p>
+<p class="text-base opacity-80">Pure computation → JSX</p>
+</div>
+
+<div class="p-5 rounded bg-active border-2 border-amber-600">
+<p class="text-xl font-bold text-amber-600 mb-3">Event handler</p>
+<p class="text-base opacity-80">User did something</p>
+</div>
+
+<div class="p-5 rounded bg-active border-2 border-green-600">
+<p class="text-xl font-bold text-green-600 mb-3">Effect</p>
+<p class="text-base opacity-80">Sync with an external system</p>
+</div>
+
+</div>
+
+<v-click>
+
+Let's look at three examples of logic being put in the wrong bucket.
+
+They all share the same mistake: **logic that belongs in the Render or Event handler bucket, shoved into an Effect.**
+
+</v-click>
+
+<!--
+Callback to the three-buckets model from earlier. This frames the next three slides: each one is a case where an Effect is used for something that isn't synchronization with an external system.
+-->
+
+---
+
+# 1. Deriving state? Just compute it.
 
 <div class="grid grid-cols-2 gap-6 mt-6">
 
@@ -628,12 +663,117 @@ const fullName = first + ' ' + last
 
 </v-click>
 
-<!-- TODO add Initializing state from props? -->
-
-<!-- TODO add Responding to a user action? -->
-
 <!--
 This is the most common unnecessary Effect. If a value can be derived from existing state or props, just compute it. It runs during render — which is fine, that's what render is for. The Effect version causes an extra render cycle: render with stale fullName, then Effect fires, sets state, triggers another render.
+-->
+
+---
+
+# 2. Initializing state from props? Pass it to `useState`.
+
+<div class="grid grid-cols-2 gap-6 mt-6">
+
+<div class="panel-bad">
+<p class="text-base font-bold text-red-500 mb-2">❌ Effect to initialize</p>
+
+```tsx
+function EditProfile({ user }) {
+  const [name, setName] = useState(null)
+
+  useEffect(() => {
+    setName(user.name)
+  }, [user.name])
+
+  return <input value={name ?? ''} onChange={…} />
+}
+```
+
+</div>
+
+<div v-click class="panel-good">
+<p class="text-base font-bold text-green-600 mb-2">✅ Just use the initial value</p>
+
+```tsx
+function EditProfile({ user }) {
+  const [name, setName] = useState(user.name)
+
+  return <input value={name} onChange={…} />
+}
+```
+
+</div>
+
+</div>
+
+<v-click>
+
+- `useState` already accepts an initial value — that's what the argument is for
+- The Effect version renders twice. First with `null`, then re-renders with the real value (flash of empty content)
+- The correct version only renders once.
+- This is render-time configuration, not synchronization with an external system
+
+</v-click>
+
+<!--
+This is a very common AI pattern: "set up state first, populate it later" as if initializing a class instance. useState already has a built-in mechanism for initial values. The Effect adds an extra render cycle for no benefit.
+-->
+
+---
+
+# 3. Responding to a user action? Use an event handler.
+
+<div class="grid grid-cols-2 gap-6 mt-6">
+
+<div class="panel-bad">
+<p class="text-base font-bold text-red-500 mb-2">❌ Effect reacting to a click</p>
+
+```tsx
+function ProductPage({ product }) {
+  const [added, setAdded] = useState(false)
+
+  useEffect(() => {
+    if (added) {
+      addToCart(product)
+    }
+  }, [added, product.name])
+
+  return (
+    <button onClick={() => setAdded(true)}>
+      Add to cart
+    </button>
+  )
+}
+```
+
+</div>
+
+<div v-click class="panel-good">
+<p class="text-base font-bold text-green-600 mb-2">✅ Just do it in the handler</p>
+
+```tsx
+function ProductPage({ product }) {
+  return (
+    <button onClick={() => addToCart(product)}>
+      Add to cart
+    </button>
+  )
+}
+```
+
+</div>
+
+</div>
+
+<v-click>
+
+- The notification happens because **the user clicked**, not because state changed
+- The `added` flag exists only to trigger the Effect — an unnecessary indirection
+- The Effect also fires again if `product.name` changes, which is a bug
+
+</v-click>
+
+<!--
+This is the "Effect as event handler" anti-pattern. The boolean flag is a Rube Goldberg machine: click sets flag, flag triggers Effect, Effect does the work. Just do the work in the click handler.
 -->
 
 ---
@@ -1368,8 +1508,6 @@ This is the capstone. Everything from sections 3, 4, and 6 collapses into nothin
 <v-clicks>
 
 - `<div onClick>` or `<span onClick>` instead of `<button>` or `<a>` — no keyboard support, no screen reader announcement
-
-- A modal built from `<div>` + `useState` + multiple `useEffect`s when `<dialog>` handles all of it
 
 - No landmark elements (`<main>`, `<nav>`, `<header>`, `<footer>`) — the entire page is `<div>`s, making screen reader navigation impossible
 
