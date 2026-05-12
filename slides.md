@@ -39,42 +39,78 @@ Set the stage: this isn't about AI being bad. It's about understanding what the 
 
 # The new reality
 
+<div class="mt-12 flex flex-col gap-6 text-xl max-w-3xl">
+
 <v-clicks>
 
-- Backend engineers, data engineers, PMs, and designers are **shipping React via agents** — and it works
+- **Everyone is shipping React**
+  <br><span class="opacity-80">Backend engineers, data engineers, PMs, and designers are building frontends with agents — and the code works.</span>
 
-- But the code carries patterns that look right and create **subtle bugs**, performance cliffs, or unmaintainable spaghetti
+- **But the code is fragile**
+  <br><span class="opacity-80">It passes review, passes tests, but six months later **nobody can reason about it**.</span>
 
-- For fullstack folks: a chance to sharpen intuitions you might have stopped questioning
+- **This talk gives you the tools to reason about React**
+  <br><span class="opacity-80">Which patterns to reach for, which to avoid, and why — so you can make those calls yourself, not just trust the agent.</span>
+
+- **For experienced React devs**
+  <br><span class="opacity-80">A chance to revisit the fundamentals with fresh eyes and remind you what to look for when you're building with agents.</span>
 
 </v-clicks>
 
+</div>
+
 <!--
-This is happening at EQT Tech right now. People are building real things with AI assistance. That's great! But there's a gap.
+This is happening right now. People are building real things with AI assistance. That's great! But there's a gap between "it works" and "it's maintainable." The code looks fine in review because the patterns are familiar — they just happen to be the wrong ones.
 -->
 
----
-layout: default
 ---
 
 # The thesis
 
-React has over a decade of publicly available code, blog posts, and Stack Overflow answers.
+<div class="relative mt-8 mb-2 mx-8" style="height: 80px">
+  <div class="absolute left-0 right-0 top-2 h-0.5 bg-gray-600"></div>
+  <div class="absolute left-0 -translate-x-1/2 flex flex-col items-center z-10">
+    <div class="w-4 h-4 rounded-full bg-primary"></div>
+    <span class="text-sm font-bold mt-2">2013</span>
+    <span class="text-xs opacity-70">React released</span>
+    <span class="text-xs opacity-50">Class components</span>
+  </div>
+  <div v-click class="absolute left-1/2 -translate-x-1/2 flex flex-col items-center z-10">
+    <div class="w-4 h-4 rounded-full bg-amber-500"></div>
+    <span class="text-sm font-bold mt-2">2019</span>
+    <span class="text-xs opacity-70">Hooks introduced</span>
+  </div>
+  <div v-click class="absolute right-0 translate-x-1/2 flex flex-col items-center z-10">
+    <div class="w-4 h-4 rounded-full bg-green-500"></div>
+    <span class="text-sm font-bold mt-2">2025</span>
+    <span class="text-xs opacity-70">React Compiler stable</span>
+  </div>
+</div>
 
 <v-click>
 
-**Much of it is outdated or was never good.**
+<div class="panel-note mt-8 text-xl">
+
+Most of the publicly available React code, blog posts, and Stack Overflow answers predate modern React. **Much of it is outdated or was never good to begin with.**
+
+</div>
 
 </v-click>
 
 <v-click>
 
-LLMs are trained on that corpus. When your agent uses outdated patterns, it's not hallucinating — it's faithfully reproducing advice that was fine in 2019 and is now understood to be wrong.
+<p class="mt-6 text-xl">LLMs are trained on that corpus. When your agent uses outdated patterns, it's not hallucinating — it's faithfully reproducing advice that was given a decade ago.</p>
+
+</v-click>
+
+<v-click>
+
+<p class="mt-4 text-xl"><strong>This talk gives you the mental model needed to write maintainable React code.</strong></p>
 
 </v-click>
 
 <!--
-This is the key insight. The AI isn't making things up. It's giving you a weighted average of everything ever written about React — including the bad stuff. This talk gives you the mental model to spot that.
+The timeline makes the point visually: the majority of the public corpus predates hooks, let alone the compiler. The AI isn't making things up — it's giving you a weighted average of everything ever written about React, including the bad stuff. The closing line answers "why this talk" — you need a mental model the agent doesn't have.
 -->
 
 ---
