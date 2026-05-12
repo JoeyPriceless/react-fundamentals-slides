@@ -1465,6 +1465,69 @@ Final section. You've spent 40 minutes learning how to use React's tools correct
 -->
 
 ---
+
+# Elements, buttons, and links
+
+<div class="grid grid-cols-3 gap-6 mt-8 mb-8">
+
+<div class="p-5 rounded bg-active border-2 border-red-500">
+<p class="text-xl font-bold text-red-400 mb-3">&lt;div onClick&gt;</p>
+<p class="text-base opacity-80 mb-4">A generic element with a click handler</p>
+<div class="text-base">
+
+- No keyboard support
+- No screen reader announcement
+- No focus management
+- **Almost never the right choice**
+
+</div>
+</div>
+
+<div v-click class="p-5 rounded bg-active border-2 border-amber-600">
+<p class="text-xl font-bold text-amber-500 mb-3">&lt;button&gt;</p>
+<p class="text-base opacity-80 mb-4">Performs an <strong>action</strong></p>
+<div class="text-base">
+
+- Submit a form
+- Delete an item
+- Toggle a menu
+- Open a dialog
+
+</div>
+</div>
+
+<div v-click class="p-5 rounded bg-active border-2 border-primary">
+<p class="text-xl font-bold text-primary mb-3">&lt;a href&gt;</p>
+<p class="text-base opacity-80 mb-4"><strong>Navigates</strong> somewhere</p>
+<div class="text-base">
+
+- Go to another page
+- Jump to a section
+- Open in a new tab
+- Works without JavaScript
+
+</div>
+</div>
+
+</div>
+
+<v-click>
+
+<p class="text-2xl text-center"><strong>Links go places. Buttons perform actions. Divs do neither.</strong></p>
+
+</v-click>
+
+<v-click>
+
+<p class="mt-4 text-base opacity-70 text-center">Beyond interactive elements: prefer <code>&lt;main&gt;</code>, <code>&lt;nav&gt;</code>, <code>&lt;header&gt;</code>, <code>&lt;footer&gt;</code> over a generic <code>&lt;div&gt;</code></p>
+
+</v-click>
+
+<!--
+Just like putting logic in the right React bucket, putting interactions in the right HTML element avoids entire categories of bugs. The platform gives you keyboard support, screen reader announcements, focus management, and context menus for free — but only if you use the right element.
+-->
+
+---
 layout: two-cols-header
 ---
 
@@ -1474,6 +1537,16 @@ layout: two-cols-header
 
 <div class="panel-bad">
 <p class="text-base font-bold text-red-500 mb-2">❌ What agents write</p>
+
+````md magic-move {duration: 500}
+```tsx
+<div
+  className="btn"
+  onClick={handleDelete}
+>
+  Delete
+</div>
+```
 
 ```tsx
 <div
@@ -1491,8 +1564,9 @@ layout: two-cols-header
   Delete
 </div>
 ```
+````
 
-<p class="text-sm mt-2 opacity-70">6 props to fake a button</p>
+<p v-after class="text-sm mt-2 opacity-70">6 props to fake a button</p>
 
 </div>
 
@@ -1527,23 +1601,72 @@ The single most common accessibility failure in AI-generated code. A div with on
 -->
 
 ---
+layout: two-cols-header
+---
 
-# 🚩 Platform red flags
+# `<a href>` vs `<div onClick>`
 
-<div class="mt-8 text-xl leading-relaxed">
+::left::
 
-<v-clicks>
+<div class="panel-bad">
+<p class="text-base font-bold text-red-500 mb-2">❌ What agents write</p>
 
-- `<div onClick>` or `<span onClick>` instead of `<button>` or `<a>` — no keyboard support, no screen reader announcement
+````md magic-move {duration: 500}
+```tsx
+<div
+  className="link"
+  onClick={() => navigate('/settings')}
+>
+  Settings
+</div>
+```
 
-- No landmark elements (`<main>`, `<nav>`, `<header>`, `<footer>`) — the entire page is `<div>`s, making screen reader navigation impossible
+```tsx
+<div
+  className="link"
+  onClick={() => navigate('/settings')}
+  role="link"
+  tabIndex={0}
+  onKeyDown={(e) => {
+    if (e.key === 'Enter') {
+      navigate('/settings')
+    }
+  }}
+>
+  Settings
+</div>
+```
+````
 
-</v-clicks>
+<p v-after class="text-sm mt-2 opacity-70">No right-click menu. No browser history. No URL on hover.</p>
+
+</div>
+
+::right::
+
+<div v-click class="panel-good ml-4">
+<p class="text-base font-bold text-green-600 mb-2">✅ What you should write</p>
+
+```tsx
+<a href="/settings">
+  Settings
+</a>
+```
+
+<p class="text-sm mt-2 opacity-70">Right-click menu, open in new tab, browser back button, URL preview — all free.</p>
+
+</div>
+
+<div v-click class="ml-4 mt-6 text-lg">
+
+Can you right-click and open it in a new tab? Does the URL change?
+
+If yes — **it's a link, not a button**.
 
 </div>
 
 <!--
-Quick summary of the platform smells. These are things to look for in PR review. The AI doesn't know about them because it learned from a decade of div-based code.
+The div-with-navigate pattern breaks the right-click context menu, browser back/forward, URL preview on hover, and "open in new tab" — all things users expect from navigation. The anchor tag provides all of this with zero JavaScript. Styling is not a reason to avoid it: you can make an anchor look like anything with CSS.
 -->
 
 ---
@@ -1567,7 +1690,7 @@ Quick summary of the platform smells. These are things to look for in PR review.
 
 - **Custom hooks compose behavior** the same way components compose UI — extract logic, not just JSX
 
-- **Lean on the platform** — `<button>`, `<form>`, semantic HTML. The best React code is often less React code
+- **Lean on the platform** — links go places, buttons do things, divs do neither. The best React code is often less React code
 
 </v-clicks>
 
