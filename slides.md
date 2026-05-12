@@ -1122,57 +1122,69 @@ Here's the contrast. calculatePrimes is actually expensive. You can't optimize t
 
 ---
 
-# useCallback as a band-aid
-
-<!-- TODO: replace this with an positive examples of when we need referntial integrity -->
+# When useCallback earns its keep
 
 ````md magic-move {lines: true}
 ```tsx
-// Step 1: AI writes this, linter complains
-function Settings({ userId, theme }) {
-  const savePreference = (key, value) => {
-    localStorage.setItem(`${userId}:${key}`, JSON.stringify(value))
+// A polling dashboard — fetchData is recreated every render
+function Dashboard({ fetchData, interval }) {
+  const poll = async () => {
+    const data = await fetchData()
+    setData(data)
   }
 
   useEffect(() => {
-    savePreference('theme', theme)
-  }, [theme])
-  //    ⚠️ 'savePreference' missing from dependency array
+    poll()
+    const id = setInterval(poll, interval)
+    return () => clearInterval(id)
+  }, [poll, interval])
+  // ⚠️ poll is a new function every render — Effect restarts constantly
 }
 ```
 
 ```tsx
-// Step 2: AI "fixes" by wrapping in useCallback
-function Settings({ userId, theme }) {
-  const savePreference = useCallback((key, value) => {
-    localStorage.setItem(`${userId}:${key}`, JSON.stringify(value))
-  }, [userId])
+// useCallback keeps poll stable between renders
+function Dashboard({ fetchData, interval }) {
+  const poll = useCallback(async () => {
+    const data = await fetchData()
+    setData(data)
+  }, [fetchData])
 
   useEffect(() => {
-    savePreference('theme', theme)
-  }, [theme, savePreference])
-  // Linter happy — but Effect now re-runs when userId changes too
+    poll()
+    const id = setInterval(poll, interval)
+    return () => clearInterval(id)
+  }, [poll, interval])
+  // ✅ Effect only re-runs when fetchData or interval changes
 }
 ```
 
-```tsx
-// Step 3: The real fix — inline it
-function Settings({ userId, theme }) {
+```tsx {1,3,6,13}
+// useCallback keeps poll stable between renders
+function Dashboard({ fetchData, interval }) {
+  const poll = useCallback(async () => {
+    const data = await fetchData()
+    setData(data)
+  }, [fetchData])
+
   useEffect(() => {
-    localStorage.setItem(`${userId}:theme`, JSON.stringify(theme))
-  }, [userId, theme])
+    poll()
+    const id = setInterval(poll, interval)
+    return () => clearInterval(id)
+  }, [poll, interval])
+  // ✅ Effect only re-runs when fetchData or interval changes
 }
 ```
 ````
 
 <v-click>
 
-<p class="text-xl mt-4">When the linter says a function is missing from deps, the answer is usually to <strong>inline it</strong>, not to memoize it.</p>
+This is the legitimate use case: `poll` is an **Effect dependency** that needs a stable reference.
 
 </v-click>
 
 <!--
-Step 1: linter says savePreference is missing. Step 2: AI wraps in useCallback — now you have two dependency arrays to maintain, and a hidden coupling where userId changes trigger the effect too. Step 3: just put the code in the effect. One effect, explicit deps, no useCallback. The userId dependency is now visible and intentional.
+This is where useCallback genuinely matters: stabilizing a function used as an Effect dependency. But the fragile chain problem is real — you end up needing to memoize everything upstream, and one unmemoized value anywhere breaks the whole thing. This sets up why the React Compiler is the real answer.
 -->
 
 ---
@@ -1184,10 +1196,11 @@ Step 1: linter says savePreference is missing. Step 2: AI wraps in useCallback �
 <v-clicks>
 
 - A **build-time Babel plugin** that automatically inserts `useMemo` and `useCallback` for you (among many other optimizations)
-- You write plain code — the compiler figures out what's safe to cache
-- If a component isn't pure (and thus unsafe to memoize), the compiler skips it — adoption is incremental and safe
-- Production-ready as of **React 19**, used at Meta
-- **Recommendation**: add it to your projects today
+- You write plain code, the compiler figures out what's safe to memoize
+- If a component isn't pure (and thus unsafe to memoize), the compiler skips it
+  - Adoption is incremental and safe
+- Production-ready as of **October 2025**
+- Compatible with React 18+
 
 </v-clicks>
 
@@ -1196,9 +1209,12 @@ Step 1: linter says savePreference is missing. Step 2: AI wraps in useCallback �
 <v-click>
 
 <div class="panel-good mt-8 text-xl">
-Practical step: update <code>eslint-plugin-react-hooks</code> to the latest version — its new lints align with compiler expectations.
-</div>
+<p class="font-medium mb-2">Recommendation</p>
 
+- Add React Compiler to your projects today
+- add ESLint warnings for usages of useMemo/useCallback
+
+</div>
 </v-click>
 
 <!--
