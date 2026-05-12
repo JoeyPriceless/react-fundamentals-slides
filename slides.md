@@ -335,29 +335,44 @@ React's update cycle has three steps:
 
 ---
 
-<!-- TODO clarify this slide a bit -->
-
-# React will call your component whenever it needs to
+# Your component must be a pure function
 
 <div class="text-xl mt-8 leading-relaxed max-w-4xl">
 
-<div class="panel-note">
+<v-click>
 
-A **side effect** is any read from or write to something that existed before your function was called. Those don't belong in the render path.
+- Same props + same state → same JSX, every time — this is what **pure** means
+
+</v-click>
+<v-click>
+
+- React will call your component whenever it decides to re-render
+
+</v-click>
+<v-click>
+
+<div class="panel-note mt-6">
+
+A **side effect** is any read from or write to something that existed before your function was called.
 
 </div>
 
-<v-clicks>
+</v-click>
+<v-click>
 
-- Same props + same state → same JSX, every time — this is what **pure** means
-- Side effects during render break the model — React may call your component twice on purpose
+- Side effects during render break the model — React can't trust the output if it depends on or mutates something external
 
-</v-clicks>
+</v-click>
+<v-click>
+
+- This is why the re-render cascade is safe: ten renders are fine if each one is a pure computation
+
+</v-click>
 
 </div>
 
 <!--
-This is why the cascade from the previous slide is safe: React calling your component ten times is fine if each call is a pure computation. The moment you read from or write to something external during render, you can no longer trust the output — and React can't either.
+The key insight to land: purity is what makes React's re-rendering model work. If your component touches something external during render — reading from localStorage, writing to a module-level variable, firing an API call — the output becomes unpredictable. React relies on being able to call your function as often as it needs to, and purity is what makes that safe. The natural question becomes: if side effects don't belong in render, where do they go? That's the next slide.
 -->
 
 ---
