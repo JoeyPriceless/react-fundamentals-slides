@@ -1080,7 +1080,7 @@ function ProductList({ items, id, onSelect }) {
 
 Why don't we simply cache everything?
 
-**There's not free lunch**. React has to keep track of your old values and compare the dependencies on every render.
+**There's no free lunch**. React has to keep track of your old values and compare the dependencies on every render.
 
 This uses more memory and often takes longer than the computation itself.
 
