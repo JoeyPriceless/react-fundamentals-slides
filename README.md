@@ -2,6 +2,11 @@
 
 A 45-minute presentation on React fundamentals for AI-augmented developers. Built with [Slidev](https://sli.dev/).
 
+## View the Presentation
+
+- [Open the hosted slides](https://joeypriceless.github.io/react-fundamentals-slides/)
+- [Download the PDF](./What%20Your%20Agent%20Doesn%27t%20Know%20About%20React.pdf)
+
 ## Getting Started
 
 ```bash
