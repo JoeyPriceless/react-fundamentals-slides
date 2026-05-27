@@ -1,5 +1,6 @@
 ---
 theme: default
+colorSchema: dark
 title: What Your Agent Doesn't Know About React
 info: React fundamentals for the AI-augmented developer
 # class: text-center
